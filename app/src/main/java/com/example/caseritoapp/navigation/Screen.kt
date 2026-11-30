@@ -1,6 +1,16 @@
 package com.example.caseritoapp.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
@@ -21,14 +31,16 @@ sealed class Screen(
 ) {
     data object Home : Screen(
         route = "home",
-        title = "Inicio",
-        selectedIcon = Icons.Filled.Home,
-        unselectedIcon = Icons.Outlined.Home
+        title = "Explorar",
+        selectedIcon = Icons.Filled.Storefront,
+        unselectedIcon = Icons.Outlined.Storefront
     )
 
     data object Welcome : Screen("welcome", "Bienvenido", Icons.Filled.Home, Icons.Outlined.Home)
     data object StoreRegistration : Screen("store-registration", "Registrar tienda", Icons.Filled.Person, Icons.Outlined.Person)
-    data object Merchant : Screen("merchant", "Panel de mi tienda", Icons.Filled.Person, Icons.Outlined.Person)
+    data object Merchant : Screen("merchant", "Panel", Icons.Filled.Dashboard, Icons.Outlined.Dashboard)
+    data object MerchantOffers : Screen("merchant-offers", "Ofertas", Icons.Filled.LocalOffer, Icons.Outlined.LocalOffer)
+    data object MerchantStore : Screen("merchant-store", "Mi tienda", Icons.Filled.Storefront, Icons.Outlined.Storefront)
     data object ProductDetail : Screen("product-detail/{productId}", "Detalle del producto", Icons.Filled.Search, Icons.Outlined.Search) {
         fun createRoute(productId: Long) = "product-detail/$productId"
     }
@@ -46,8 +58,8 @@ sealed class Screen(
     data object Map : Screen(
         route = "map",
         title = "Mapa",
-        selectedIcon = Icons.Filled.LocationOn,
-        unselectedIcon = Icons.Outlined.LocationOn
+        selectedIcon = Icons.Filled.Explore,
+        unselectedIcon = Icons.Outlined.Explore
     )
 
     data object Alerts : Screen(
@@ -66,9 +78,9 @@ sealed class Screen(
 
     data object Reservations : Screen(
         route = "reservations",
-        title = "Mis Reservas",
-        selectedIcon = Icons.Filled.Person,
-        unselectedIcon = Icons.Outlined.Person
+        title = "Reservas",
+        selectedIcon = Icons.Filled.ReceiptLong,
+        unselectedIcon = Icons.Outlined.ReceiptLong
     )
 
     data object Favorites : Screen(
@@ -105,6 +117,14 @@ sealed class Screen(
         // Se calcula al consultar la barra y no durante la inicialización del companion.
         // Así se evita una lista con objetos aún no inicializados al arrancar la app.
         val bottomNavItems: List<Screen>
-            get() = listOf(Home, Search, Map, Alerts, Profile)
+            get() = listOf(Home, Map, Reservations, Alerts, Profile)
+
+        val merchantTabs get() = listOf(Merchant, MerchantOffers, MerchantStore)
+
+        fun buyerTab(route: String?) = when (route) {
+            Search.route, ProductDetail.route, StoreDetail.route -> Home
+            Favorites.route -> Profile
+            else -> bottomNavItems.find { it.route == route }
+        }
     }
 }

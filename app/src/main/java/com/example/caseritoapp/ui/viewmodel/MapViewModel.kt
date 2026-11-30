@@ -11,7 +11,6 @@ import com.example.caseritoapp.data.repository.TiendaRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
@@ -26,7 +25,6 @@ data class MapUiState(
     val tiendaSeleccionada: TiendaConUbicacion? = null,
     val latitudCentro: Double = MapViewModel.AREQUIPA_LATITUDE,
     val longitudCentro: Double = MapViewModel.AREQUIPA_LONGITUDE,
-    val radioKm: Int = 2,
     val isLoading: Boolean = false
 )
 
@@ -39,15 +37,13 @@ class MapViewModel(
         const val AREQUIPA_LONGITUDE = -71.5369
     }
 
-    private val _tiendaSeleccionada = MutableStateFlow<TiendaConUbicacion?>(null)
-    private val _radioKm = MutableStateFlow(2)
+    private val ubicacionSeleccionadaId = MutableStateFlow<Long?>(null)
 
     val uiState: StateFlow<MapUiState> = combine(
         tiendaRepository.tiendasVerificadas,
         tiendaRepository.ubicacionesActivas,
-        _tiendaSeleccionada,
-        _radioKm
-    ) { tiendas, ubicaciones, seleccionada, radio ->
+        ubicacionSeleccionadaId
+    ) { tiendas, ubicaciones, seleccionadaId ->
         val combinadas = ubicaciones.mapNotNull { ubi ->
             val latitud = ubi.latitud ?: return@mapNotNull null
             val longitud = ubi.longitud ?: return@mapNotNull null
@@ -66,14 +62,11 @@ class MapViewModel(
             } else null
         }
 
-        val tiendaActiva = seleccionada?.let { seleccionada ->
-            combinadas.firstOrNull { it.tienda.id == seleccionada.tienda.id }
-        }
+        val tiendaActiva = combinadas.firstOrNull { it.ubicacion.id == seleccionadaId }
 
         MapUiState(
             tiendasConUbicacion = combinadas,
             tiendaSeleccionada = tiendaActiva,
-            radioKm = radio,
             latitudCentro = tiendaActiva?.ubicacion?.latitud ?: AREQUIPA_LATITUDE,
             longitudCentro = tiendaActiva?.ubicacion?.longitud ?: AREQUIPA_LONGITUDE
         )
@@ -84,11 +77,11 @@ class MapViewModel(
     )
 
     fun seleccionarTienda(item: TiendaConUbicacion) {
-        _tiendaSeleccionada.value = item
+        ubicacionSeleccionadaId.value = item.ubicacion.id
     }
 
-    fun cambiarRadio(nuevoRadio: Int) {
-        _radioKm.value = nuevoRadio
+    fun cerrarTarjeta() {
+        ubicacionSeleccionadaId.value = null
     }
 
     fun abrirEnGoogleMaps(context: Context, tiendaConUbi: TiendaConUbicacion) {

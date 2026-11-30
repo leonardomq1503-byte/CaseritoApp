@@ -23,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.example.caseritoapp.ui.components.EstadoBadge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -144,11 +145,13 @@ fun ReservasScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text("Sucursal: ${detalle.nombreSucursal}", style = MaterialTheme.typography.bodyMedium)
                             Text("Cantidad: ${reserva.cantidad}", style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                "Estado: ${reserva.estado.estadoReservaLegible()}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (reserva.estado == "cancelada" || reserva.estado == "expirada") MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
-                            )
+                            val colores = MaterialTheme.colorScheme
+                            val (fondo, tinta) = when (reserva.estado) {
+                                "pendiente" -> colores.secondaryContainer to colores.onSecondaryContainer
+                                "confirmada", "recogida" -> colores.tertiaryContainer to colores.onTertiaryContainer
+                                else -> colores.surfaceVariant to colores.onSurfaceVariant
+                            }
+                            EstadoBadge(reserva.estado.estadoReservaLegible(), fondo, tinta)
                             Text(
                                 "Fecha: ${reserva.fechaReserva.take(16).replace('T', ' ')}",
                                 style = MaterialTheme.typography.bodySmall,

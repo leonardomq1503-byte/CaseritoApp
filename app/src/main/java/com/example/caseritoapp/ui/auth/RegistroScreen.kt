@@ -42,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import com.example.caseritoapp.ui.theme.coloresCampo
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -206,6 +207,7 @@ fun RegistroScreen(
             },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
+            colors = coloresCampo(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
             modifier = Modifier.fillMaxWidth()
@@ -236,6 +238,7 @@ fun RegistroScreen(
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                colors = coloresCampo(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                 modifier = Modifier.fillMaxWidth()
@@ -269,6 +272,7 @@ fun RegistroScreen(
             },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
+            colors = coloresCampo(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Next
@@ -304,6 +308,7 @@ fun RegistroScreen(
             },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
+            colors = coloresCampo(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Phone,
                 imeAction = ImeAction.Next
@@ -336,6 +341,7 @@ fun RegistroScreen(
             },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
+            colors = coloresCampo(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
             modifier = Modifier.fillMaxWidth()
@@ -378,6 +384,7 @@ fun RegistroScreen(
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
+            colors = coloresCampo(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Next
@@ -414,6 +421,7 @@ fun RegistroScreen(
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
+            colors = coloresCampo(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done

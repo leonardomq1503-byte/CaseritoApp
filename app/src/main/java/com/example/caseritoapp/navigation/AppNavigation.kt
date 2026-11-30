@@ -96,7 +96,7 @@ fun AppNavigation(
             ProfileScreen(
                 onNavigateToLogin = { navController.navigate(Screen.Login.route) },
                 onNavigateToReservations = { navController.navigate(Screen.Reservations.route) },
-                onNavigateToStoreRegistration = { navController.navigate(Screen.Merchant.route) },
+                onNavigateToMerchant = { navController.navigate(Screen.Merchant.route) },
                 onNavigateToFavorites = { navController.navigate(Screen.Favorites.route) }
             )
         }
@@ -114,11 +114,14 @@ fun AppNavigation(
             StoreRegistrationScreen(onNavigateBack = { navController.popBackStack() })
         }
 
-        composable(Screen.Merchant.route) {
-            MerchantScreen(
+        Screen.merchantTabs.forEach { tab ->
+            composable(tab.route) {
+                MerchantScreen(
+                    tab = tab,
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToRegistration = { navController.navigate(Screen.StoreRegistration.route) }
-            )
+                    onNavigateToRegistration = { navController.navigate(Screen.StoreRegistration.route) }
+                )
+            }
         }
 
         composable(

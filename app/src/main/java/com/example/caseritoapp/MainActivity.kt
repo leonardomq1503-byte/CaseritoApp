@@ -80,7 +80,7 @@ fun CaseritoMainApp(openAlertsOnStart: Boolean = false) {
         .collectAsStateWithLifecycle(initialValue = 0)
 
     // Ocultar barra inferior cuando estamos en pantallas de autenticación o flujos modales
-    val showBottomBar = Screen.bottomNavItems.any { it.route == currentRoute }
+    val showBottomBar = Screen.buyerTab(currentRoute) != null || Screen.merchantTabs.any { it.route == currentRoute }
 
     Scaffold(
         modifier = Modifier

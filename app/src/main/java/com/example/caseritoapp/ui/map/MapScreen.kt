@@ -4,7 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,14 +36,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.caseritoapp.CaseritoApplication
-import com.example.caseritoapp.ui.components.CategoriaChip
+import androidx.compose.material3.IconButton
 import com.example.caseritoapp.ui.components.TiendaCard
 import com.example.caseritoapp.ui.viewmodel.CaseritoViewModelFactory
 import com.example.caseritoapp.ui.viewmodel.MapViewModel
@@ -72,7 +71,6 @@ fun MapScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val radios = listOf(1, 2, 5)
 
     // Centro de Arequipa usado como vista inicial.
     val arequipaCenter = remember {
@@ -104,7 +102,7 @@ fun MapScreen(
     }
 
     // Centrado animado al seleccionar una tienda
-    LaunchedEffect(uiState.tiendaSeleccionada) {
+    LaunchedEffect(uiState.tiendaSeleccionada?.ubicacion?.id) {
         uiState.tiendaSeleccionada?.let { tiendaConUbi ->
             val lat = requireNotNull(tiendaConUbi.ubicacion.latitud)
             val lng = requireNotNull(tiendaConUbi.ubicacion.longitud)
@@ -131,10 +129,11 @@ fun MapScreen(
             uiState.tiendasConUbicacion.forEach { item ->
                 val lat = requireNotNull(item.ubicacion.latitud)
                 val lng = requireNotNull(item.ubicacion.longitud)
-                val esSeleccionada = uiState.tiendaSeleccionada?.tienda?.id == item.tienda.id
+                val esSeleccionada = uiState.tiendaSeleccionada?.ubicacion?.id == item.ubicacion.id
 
                 MarkerComposable(
-                    state = MarkerState(position = LatLng(lat, lng)),
+                    item.tienda.nombreComercial, esSeleccionada,
+                    state = remember(item.ubicacion.id, lat, lng) { MarkerState(position = LatLng(lat, lng)) },
                     title = item.tienda.nombreComercial,
                     onClick = {
                         viewModel.seleccionarTienda(item)
@@ -152,10 +151,10 @@ fun MapScreen(
                             ),
                             border = CardDefaults.outlinedCardBorder().copy(
                                 brush = androidx.compose.ui.graphics.SolidColor(
-                                    if (esSeleccionada) Color.White else MaterialTheme.colorScheme.primary
+                                    if (esSeleccionada) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
                                 )
                             ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -164,14 +163,14 @@ fun MapScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Storefront,
                                     contentDescription = null,
-                                    tint = if (esSeleccionada) Color.White else MaterialTheme.colorScheme.primary,
+                                    tint = if (esSeleccionada) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = item.tienda.nombreComercial,
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (esSeleccionada) Color.White else MaterialTheme.colorScheme.onSurface
+                                    color = if (esSeleccionada) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -186,7 +185,7 @@ fun MapScreen(
             }
         }
 
-        // Panel flotante superior: zona y selector de radio
+        // Panel flotante superior: zona
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -196,7 +195,7 @@ fun MapScreen(
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
@@ -222,96 +221,88 @@ fun MapScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "Radio:",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        radios.forEach { r ->
-                            CategoriaChip(
-                                nombre = "$r km",
-                                seleccionado = uiState.radioKm == r,
-                                onClick = { viewModel.cambiarRadio(r) }
-                            )
-                        }
-                    }
                 }
             }
         }
 
-        // Botón flotante para re-centrar la vista en Arequipa
-        FloatingActionButton(
-            onClick = {
-                scope.launch {
-                    cameraPositionState.animate(
-                        update = CameraUpdateFactory.newLatLngZoom(arequipaCenter, 13.5f),
-                        durationMs = 700
-                    )
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 220.dp)
+        Column(
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 16.dp),
+            horizontalAlignment = Alignment.End
         ) {
-            Icon(
-                imageVector = Icons.Outlined.MyLocation,
-                contentDescription = "Centrar en mi zona"
-            )
-        }
-
-        // Tarjeta inferior de la tienda seleccionada con botón de navegación GPS
-        AnimatedVisibility(
-            visible = uiState.tiendaSeleccionada != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(16.dp)
-        ) {
-            uiState.tiendaSeleccionada?.let { tiendaConUbi ->
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        TiendaCard(
-                            nombre = tiendaConUbi.tienda.nombreComercial,
-                            categoria = tiendaConUbi.tienda.categoriaPrincipal ?: "Comercio Local",
-                            direccion = "${tiendaConUbi.ubicacion.direccion}, ${tiendaConUbi.ubicacion.ciudad}",
-                            distanciaAprox = "A ${tiendaConUbi.distanciaMetros} m del centro de Arequipa",
-                            onClick = { onNavigateToStoreDetail(tiendaConUbi.tienda.id) }
+            // Botón flotante para re-centrar la vista en Arequipa
+            FloatingActionButton(
+                onClick = {
+                    scope.launch {
+                        cameraPositionState.animate(
+                            update = CameraUpdateFactory.newLatLngZoom(arequipaCenter, 13.5f),
+                            durationMs = 700
                         )
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .padding(end = 16.dp, bottom = 12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.MyLocation,
+                    contentDescription = "Centrar en mi zona"
+                )
+            }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+            // Tarjeta inferior de la tienda seleccionada con botón de navegación GPS
+            AnimatedVisibility(
+                visible = uiState.tiendaSeleccionada != null,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                uiState.tiendaSeleccionada?.let { tiendaConUbi ->
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(tiendaConUbi.ubicacion.nombreSucursal, modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleSmall)
+                                IconButton(onClick = viewModel::cerrarTarjeta) {
+                                    Icon(Icons.Filled.Close, contentDescription = "Cerrar tarjeta de la sucursal")
+                                }
+                            }
+                            TiendaCard(
+                                nombre = tiendaConUbi.tienda.nombreComercial,
+                                categoria = tiendaConUbi.tienda.categoriaPrincipal ?: "Comercio Local",
+                                direccion = "${tiendaConUbi.ubicacion.direccion}, ${tiendaConUbi.ubicacion.ciudad}",
+                                distanciaAprox = "A ${tiendaConUbi.distanciaMetros} m del centro de Arequipa",
+                                onClick = { onNavigateToStoreDetail(tiendaConUbi.tienda.id) }
+                            )
 
-                        Button(
-                            onClick = { viewModel.abrirEnGoogleMaps(context, tiendaConUbi) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Directions,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Cómo llegar con Google Maps",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Button(
+                                onClick = { viewModel.abrirEnGoogleMaps(context, tiendaConUbi) },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Directions,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Cómo llegar con Google Maps",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                                )
+                            }
                         }
                     }
                 }

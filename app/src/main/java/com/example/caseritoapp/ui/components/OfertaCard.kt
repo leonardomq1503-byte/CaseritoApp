@@ -2,6 +2,8 @@ package com.example.caseritoapp.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +69,8 @@ fun OfertaCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
             .width(170.dp)
             .clickable(onClick = onClick)
@@ -77,7 +80,7 @@ fun OfertaCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(130.dp)
+                    .aspectRatio(16f / 9f)
                     .background(imagenPlaceholderColor),
                 contentAlignment = Alignment.Center
             ) {
@@ -95,7 +98,7 @@ fun OfertaCard(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(8.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary)
                             .padding(horizontal = 7.dp, vertical = 3.dp)
                     ) {
@@ -114,7 +117,7 @@ fun OfertaCard(
                         .align(Alignment.TopEnd)
                         .padding(4.dp)
                         .size(36.dp)
-                        .background(Color.White.copy(alpha = 0.85f), CircleShape)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape)
                 ) {
                     Icon(
                         imageVector = if (esFavorito) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
@@ -128,7 +131,7 @@ fun OfertaCard(
             }
 
             // Cuerpo informativo de la oferta
-            Column(modifier = Modifier.padding(10.dp)) {
+            Column(modifier = Modifier.padding(12.dp)) {
                 // Tienda emisora
                 Text(
                     text = tienda,
@@ -158,7 +161,7 @@ fun OfertaCard(
                 ) {
                     Text(
                         text = "S/ %.2f".format(precioOferta),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.primary
                     )
 

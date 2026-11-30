@@ -25,7 +25,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import com.example.caseritoapp.ui.theme.coloresCampo
 import androidx.compose.material3.Text
+import com.example.caseritoapp.ui.components.EstadoBadge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,10 +51,12 @@ import com.example.caseritoapp.CaseritoApplication
 import com.example.caseritoapp.data.repository.NuevaOferta
 import com.example.caseritoapp.ui.viewmodel.CaseritoViewModelFactory
 import com.example.caseritoapp.ui.viewmodel.MerchantViewModel
+import com.example.caseritoapp.navigation.Screen
 import java.time.LocalDate
 
 @Composable
 fun MerchantScreen(
+    tab: Screen,
     onNavigateBack: () -> Unit,
     onNavigateToRegistration: () -> Unit,
     modifier: Modifier = Modifier,
@@ -94,7 +98,7 @@ fun MerchantScreen(
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver") }
-            Text("Panel de mi tienda", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
+            Text(tab.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
             IconButton(onClick = viewModel::refrescar, enabled = !state.cargando) { Icon(Icons.Outlined.Refresh, contentDescription = "Actualizar panel") }
         }
 
@@ -104,27 +108,35 @@ fun MerchantScreen(
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp)) }
         state.mensaje?.let { Text(it, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp)) }
 
-        if (state.tiendas.isEmpty() && !state.cargando) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        if (state.sesionActiva && state.tiendas.isEmpty()) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Registra tu negocio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Registrar un negocio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Text("Envía la información de tu tienda y su primera sucursal. Podrás publicar ofertas cuando la solicitud sea verificada.")
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = onNavigateToRegistration) { Text("Registrar tienda") }
+                    if (state.error != null && !state.cargando) {
+                        OutlinedButton(onClick = viewModel::refrescar) { Text("Volver a consultar mis tiendas") }
+                    }
                 }
             }
-        } else {
+        } else if (state.tiendas.isNotEmpty()) {
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(state.tiendas, key = { it.id }) { store ->
+                if (tab != Screen.MerchantOffers) items(state.tiendas, key = { it.id }) { store ->
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.padding(14.dp)) {
                             Text(store.nombreComercial, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("Solicitud: ${store.estado.estadoComerciante()}", style = MaterialTheme.typography.bodyMedium,
-                                color = if (store.estado == "verificada") MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary)
+                            val colores = MaterialTheme.colorScheme
+                            val (fondo, tinta) = when (store.estado) {
+                                "verificada" -> colores.tertiaryContainer to colores.onTertiaryContainer
+                                "pendiente" -> colores.secondaryContainer to colores.onSecondaryContainer
+                                else -> colores.errorContainer to colores.onErrorContainer
+                            }
+                            EstadoBadge(store.estado.estadoComerciante(), fondo, tinta)
                             store.fechaRegistro?.takeIf { it.isNotBlank() }?.let { Text("Registrada: ${it.take(10)}", style = MaterialTheme.typography.bodySmall) }
                             if (store.estado != "verificada") {
                                 Text(
@@ -139,10 +151,19 @@ fun MerchantScreen(
                     }
                 }
 
-                item {
+                if (tab == Screen.MerchantStore) item {
                     OutlinedButton(onClick = onNavigateToRegistration, modifier = Modifier.fillMaxWidth()) { Text("Registrar otra tienda") }
                 }
 
+                if (tab == Screen.MerchantStore) {
+                    items(state.ubicaciones, key = { "sucursal-${it.id}" }) { local ->
+                        Column(Modifier.padding(12.dp)) {
+                            Text(local.nombreSucursal, style = MaterialTheme.typography.titleMedium)
+                            Text(local.direccion, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+                if (tab != Screen.MerchantOffers) return@LazyColumn
                 if (state.tiendas.none { it.estado == "verificada" }) {
                     item { Text("Las ofertas estarán disponibles cuando se verifique una de tus tiendas.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 } else {
@@ -237,6 +258,7 @@ fun MerchantScreen(
 @Composable
 private fun CampoOferta(etiqueta: String, valor: String, onChange: (String) -> Unit, teclado: KeyboardType = KeyboardType.Text, modifier: Modifier = Modifier) {
     OutlinedTextField(value = valor, onValueChange = onChange, label = { Text(etiqueta) }, singleLine = true,
+        shape = MaterialTheme.shapes.small, colors = coloresCampo(),
         keyboardOptions = KeyboardOptions(keyboardType = teclado), modifier = modifier.fillMaxWidth())
 }
 

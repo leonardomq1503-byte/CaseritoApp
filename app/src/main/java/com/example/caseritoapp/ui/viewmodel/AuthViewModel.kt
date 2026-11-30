@@ -39,6 +39,7 @@ class AuthViewModel(
     fun getCurrentUser(): UserInfo? = authRepository.getCurrentUserInfo()
 
     fun signIn(email: String, pass: String) {
+        if (_uiState.value.isLoading) return
         if (email.isBlank() || pass.isBlank()) {
             _uiState.value = _uiState.value.copy(errorMessage = "Por favor completa todos los campos")
             return

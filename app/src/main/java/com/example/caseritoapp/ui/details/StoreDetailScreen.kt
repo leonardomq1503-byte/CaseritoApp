@@ -85,7 +85,7 @@ fun StoreDetailScreen(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(200.dp)
-                        .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))),
+                        .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.secondaryContainer))),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(Modifier.size(92.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)), contentAlignment = Alignment.Center) {

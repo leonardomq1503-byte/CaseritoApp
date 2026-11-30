@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import com.example.caseritoapp.ui.theme.coloresCampo
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -151,6 +152,7 @@ private fun Campo(
 ) {
     OutlinedTextField(
         value = valor, onValueChange = alCambiar, label = { Text(etiqueta) },
+        shape = MaterialTheme.shapes.small, colors = coloresCampo(),
         keyboardOptions = KeyboardOptions(keyboardType = teclado),
         singleLine = true, modifier = modifier.fillMaxWidth().padding(vertical = 5.dp)
     )

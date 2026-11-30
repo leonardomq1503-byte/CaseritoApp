@@ -122,7 +122,7 @@ fun HomeScreen(
                     }
                     Text(
                         text = "Arequipa, Perú",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }

@@ -23,7 +23,11 @@ class StoreRegistrationViewModel(
     val uiState = _uiState.asStateFlow()
 
     fun registrar(datos: RegistroTienda) {
-        if (_uiState.value.isLoading) return
+        if (_uiState.value.isLoading || _uiState.value.registered) return
+        if (authRepository.getCurrentUserInfo() == null) {
+            _uiState.value = StoreRegistrationUiState(error = "Inicia sesión para registrar tu tienda.")
+            return
+        }
         viewModelScope.launch {
             _uiState.value = StoreRegistrationUiState(isLoading = true)
             runCatching { tiendaRepository.registrarTienda(datos) }
@@ -32,8 +36,17 @@ class StoreRegistrationViewModel(
                     _uiState.value = StoreRegistrationUiState(registered = true)
                 }
                 .onFailure { error ->
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    val detalle = error.message.orEmpty()
                     _uiState.value = StoreRegistrationUiState(
-                        error = error.message ?: "No se pudo registrar el comercio. Intenta nuevamente."
+                        error = when {
+                            detalle.contains("schema cache", ignoreCase = true) ||
+                                detalle.contains("PGRST202", ignoreCase = true) ->
+                                "El registro de tiendas aún no está disponible. Intenta más tarde."
+                            detalle.contains("perfil asociado", ignoreCase = true) ->
+                                "No encontramos el perfil de tu cuenta. Contacta con soporte."
+                            else -> "No pudimos confirmar el envío. Revisa tus tiendas antes de volver a enviar la solicitud."
+                        }
                     )
                 }
         }

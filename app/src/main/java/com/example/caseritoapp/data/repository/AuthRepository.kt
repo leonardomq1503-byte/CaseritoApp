@@ -7,6 +7,8 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.providers.builtin.Email
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserInfo
 import kotlinx.coroutines.Dispatchers
@@ -51,8 +53,9 @@ class AuthRepository(
         localUserSyncMutex.withLock {
             val userInfo = supabase.auth.currentUserOrNull() ?: return@withLock null
             val authUserId = userInfo.id
+            val emailOwner = userInfo.email?.let { usuarioDao.getUsuarioPorEmail(it) }
             val existing = usuarioDao.getUsuarioPorAuthId(authUserId)
-                ?: userInfo.email?.let { usuarioDao.getUsuarioPorEmail(it) }
+                ?: emailOwner?.takeIf { it.authUserId == null }
             val metadata = userInfo.userMetadata
             val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
             val usuario = UsuarioEntity(
@@ -61,9 +64,10 @@ class AuthRepository(
                 tipoUsuario = metadata?.get("tipo_usuario")?.toString()?.replace("\"", "")
                     ?: existing?.tipoUsuario ?: "cliente",
                 nombre = metadata?.get("nombre")?.toString()?.replace("\"", "")
-                    ?: existing?.nombre ?: "Usuario",
-                email = userInfo.email ?: existing?.email,
-                telefono = userInfo.phone ?: existing?.telefono,
+                    ?: existing?.nombre ?: metadata?.get("full_name")?.jsonPrimitive?.contentOrNull
+                    ?: userInfo.email?.substringBefore('@') ?: "Usuario",
+                email = if (emailOwner == null || emailOwner.id == existing?.id) userInfo.email ?: existing?.email else null,
+                telefono = userInfo.phone?.takeIf { it.isNotBlank() } ?: existing?.telefono?.takeIf { it.isNotBlank() },
                 passwordHash = "",
                 ciudadPreferida = metadata?.get("ciudad_preferida")?.toString()?.replace("\"", "")
                     ?: existing?.ciudadPreferida ?: "Arequipa",

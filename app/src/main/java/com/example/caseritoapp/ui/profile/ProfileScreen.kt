@@ -24,7 +24,6 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,7 +51,7 @@ import com.example.caseritoapp.ui.viewmodel.ProfileViewModel
 fun ProfileScreen(
     onNavigateToLogin: () -> Unit = {},
     onNavigateToReservations: () -> Unit = {},
-    onNavigateToStoreRegistration: () -> Unit = {},
+    onNavigateToMerchant: () -> Unit = {},
     onNavigateToFavorites: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(
@@ -62,6 +61,8 @@ fun ProfileScreen(
     )
 ) {
     val profileState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val conSesion = profileState.estaAutenticado
 
     Column(
         modifier = modifier
@@ -82,7 +83,7 @@ fun ProfileScreen(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(
-                brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline)
+                brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -109,17 +110,17 @@ fun ProfileScreen(
 
                 Column {
                     Text(
-                        text = profileState.nombre,
+                        text = if (conSesion) profileState.nombre else "Invitado",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
+                    if (conSesion) Text(
                         text = profileState.email,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Box(
+                    if (conSesion) Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
@@ -149,7 +150,7 @@ fun ProfileScreen(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(
-                brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline)
+                brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -157,15 +158,15 @@ fun ProfileScreen(
                 PerfilOpcionFila(
                     icono = Icons.Outlined.BookmarkBorder,
                     titulo = "Mis Reservas",
-                    subtitulo = if (profileState.totalReservasActivas > 0) "${profileState.totalReservasActivas} reserva(s) activa(s)" else "Sin reservas pendientes",
-                    onClick = onNavigateToReservations
+                    subtitulo = if (!conSesion) "Inicia sesión para ver tus reservas" else if (profileState.totalReservasActivas > 0) "${profileState.totalReservasActivas} reserva(s) activa(s)" else "Sin reservas pendientes",
+                    onClick = if (conSesion) onNavigateToReservations else onNavigateToLogin
                 )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 PerfilOpcionFila(
                     icono = Icons.Outlined.FavoriteBorder,
                     titulo = "Mis Favoritos",
-                    subtitulo = "${profileState.totalFavoritos} elemento(s) guardado(s)",
-                    onClick = { if (profileState.estaAutenticado) onNavigateToFavorites() else onNavigateToLogin() }
+                    subtitulo = if (conSesion) "${profileState.totalFavoritos} guardados" else "Inicia sesión para ver tus favoritos",
+                    onClick = if (conSesion) onNavigateToFavorites else onNavigateToLogin
                 )
             }
         }
@@ -182,19 +183,17 @@ fun ProfileScreen(
 
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = CardDefaults.outlinedCardBorder().copy(
-                brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline)
-            ),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
             modifier = Modifier.fillMaxWidth()
         ) {
             PerfilOpcionFila(
                 icono = Icons.Outlined.Storefront,
-                titulo = "Panel de mi Tienda",
-                subtitulo = if (profileState.tipoUsuario == "staff_tienda") "Ver estado de la solicitud y administrar ofertas" else "Registrar un comercio y gestionar sus ofertas",
-                onClick = {
-                    if (profileState.estaAutenticado) onNavigateToStoreRegistration() else onNavigateToLogin()
-                }
+                colorTitulo = MaterialTheme.colorScheme.onPrimary,
+                colorDetalle = MaterialTheme.colorScheme.onPrimary,
+                colorIcono = MaterialTheme.colorScheme.onPrimary,
+                titulo = "Mi negocio",
+                subtitulo = if (conSesion) "Registrar una tienda, consultar su estado o gestionar ofertas" else "Inicia sesión para registrar tu tienda",
+                onClick = if (conSesion) onNavigateToMerchant else onNavigateToLogin
             )
         }
 
@@ -212,26 +211,19 @@ fun ProfileScreen(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(
-                brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline)
+                brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column {
-                PerfilOpcionFila(
-                    icono = Icons.Outlined.Settings,
-                    titulo = "Preferencias",
-                    subtitulo = "Notificaciones, ciudad y privacidad",
-                    onClick = {}
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-                PerfilOpcionFila(
-                    icono = Icons.Outlined.Person,
-                    titulo = "Iniciar o Cambiar de Cuenta",
-                    subtitulo = "Acceder con otro usuario o registrar tienda",
-                    onClick = onNavigateToLogin
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-                PerfilOpcionFila(
+                if (!conSesion) {
+                    PerfilOpcionFila(
+                        icono = Icons.Outlined.Person,
+                        titulo = "Iniciar sesión",
+                        subtitulo = "Accede a tu cuenta o crea una",
+                        onClick = onNavigateToLogin
+                    )
+                } else PerfilOpcionFila(
                     icono = Icons.AutoMirrored.Outlined.ExitToApp,
                     titulo = "Cerrar Sesión",
                     colorTitulo = MaterialTheme.colorScheme.error,
@@ -252,6 +244,8 @@ private fun PerfilOpcionFila(
     titulo: String,
     subtitulo: String? = null,
     colorTitulo: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    colorDetalle: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    colorIcono: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
     onClick: () -> Unit
 ) {
     Row(
@@ -264,7 +258,7 @@ private fun PerfilOpcionFila(
         Icon(
             imageVector = icono,
             contentDescription = null,
-            tint = if (colorTitulo == MaterialTheme.colorScheme.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            tint = if (colorTitulo == MaterialTheme.colorScheme.error) MaterialTheme.colorScheme.error else colorIcono,
             modifier = Modifier.size(24.dp)
         )
 
@@ -280,7 +274,7 @@ private fun PerfilOpcionFila(
                 Text(
                     text = subtitulo,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colorDetalle
                 )
             }
         }
@@ -288,7 +282,7 @@ private fun PerfilOpcionFila(
         Icon(
             imageVector = Icons.Outlined.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = colorDetalle,
             modifier = Modifier.size(20.dp)
         )
     }

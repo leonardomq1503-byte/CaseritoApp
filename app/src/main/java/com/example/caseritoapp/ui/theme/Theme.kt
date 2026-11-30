@@ -8,6 +8,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val LightColorScheme = lightColorScheme(
@@ -34,6 +35,13 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = CaseritoSurfaceVariant,
     onSurfaceVariant = CaseritoOnSurfaceVariant,
 
+    surfaceContainerLowest = CaseritoSurface,
+    surfaceContainerLow = CaseritoSurfaceVariant,
+    surfaceContainer = Color(0xFFE7EEFF),
+    surfaceContainerHigh = Color(0xFFDEE8FF),
+    surfaceContainerHighest = Color(0xFFD8E3FB),
+    surfaceTint = CaseritoPrimary,
+    outlineVariant = Color(0xFFE2E6EF),
     outline = CaseritoOutline,
     error = CaseritoError
 )
@@ -62,6 +70,13 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = CaseritoDarkSurfaceVariant,
     onSurfaceVariant = CaseritoDarkOnSurfaceVariant,
 
+    surfaceContainerLowest = CaseritoDarkBackground,
+    surfaceContainerLow = CaseritoDarkSurface,
+    surfaceContainer = CaseritoDarkSurfaceVariant,
+    surfaceContainerHigh = Color(0xFF2B3748),
+    surfaceContainerHighest = Color(0xFF344054),
+    surfaceTint = CaseritoDarkPrimary,
+    outlineVariant = Color(0xFF394659),
     outline = CaseritoDarkOutline,
     error = CaseritoDarkError
 )

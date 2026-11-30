@@ -181,15 +181,11 @@ fun AlertsScreen(
                     Card(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (!notif.leida) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            }
+                            containerColor = MaterialTheme.colorScheme.surface
                         ),
                         border = CardDefaults.outlinedCardBorder().copy(
                             brush = androidx.compose.ui.graphics.SolidColor(
-                                if (!notif.leida) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f) else MaterialTheme.colorScheme.outline
+                                if (!notif.leida) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f) else MaterialTheme.colorScheme.outlineVariant
                             )
                         ),
                         modifier = Modifier
@@ -205,7 +201,7 @@ fun AlertsScreen(
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
-                                    .clip(CircleShape)
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (!notif.leida) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
                                     ),

@@ -27,7 +27,7 @@ fun CategoriaChip(
     modifier: Modifier = Modifier
 ) {
     val backgroundColor by animateColorAsState(
-        targetValue = if (seleccionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        targetValue = if (seleccionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
         animationSpec = tween(durationMillis = 200),
         label = "chip_bg_color"
     )
@@ -38,8 +38,8 @@ fun CategoriaChip(
         label = "chip_text_color"
     )
 
-    val borderColor = if (seleccionado) Color.Transparent else MaterialTheme.colorScheme.outline
-    val shape = RoundedCornerShape(12.dp)
+    val borderColor = if (seleccionado) Color.Transparent else MaterialTheme.colorScheme.outlineVariant
+    val shape = RoundedCornerShape(50)
 
     Box(
         modifier = modifier

@@ -4,7 +4,7 @@ object CaseritoMapStyle {
 
     // Estilo Clean / Minimalista Caserito:
     // - Oculta negocios comerciales genéricos para destacar solo los comercios de Caserito
-    // - Parques en verde esmeralda suave (#178B63)
+    // - Parques en verde esmeralda suave (#006947)
     // - Océano Pacífico (Costa Verde) en azul limpio (#CDE5F7)
     // - Avenidas principales en tonos cálidos y fondo despejado
     val JSON_STYLE = """
@@ -32,7 +32,7 @@ object CaseritoMapStyle {
             "featureType": "poi.park",
             "elementType": "labels.text.fill",
             "stylers": [
-              { "color": "#178b63" }
+              { "color": "#006947" }
             ]
           },
           {
@@ -46,7 +46,7 @@ object CaseritoMapStyle {
             "featureType": "road",
             "elementType": "geometry.stroke",
             "stylers": [
-              { "color": "#ebebeb" }
+              { "color": "#e2e6ef" }
             ]
           },
           {
@@ -67,14 +67,14 @@ object CaseritoMapStyle {
             "featureType": "road.highway",
             "elementType": "geometry.fill",
             "stylers": [
-              { "color": "#ffd8d3" }
+              { "color": "#ffdad3" }
             ]
           },
           {
             "featureType": "road.highway",
             "elementType": "geometry.stroke",
             "stylers": [
-              { "color": "#f04432" },
+              { "color": "#b0260d" },
               { "weight": 0.5 }
             ]
           },

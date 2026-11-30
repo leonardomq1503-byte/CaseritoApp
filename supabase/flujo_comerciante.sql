@@ -126,3 +126,6 @@ grant execute on function public.listar_mis_ubicaciones() to authenticated;
 grant execute on function public.listar_mis_ofertas() to authenticated;
 grant execute on function public.crear_oferta_tienda(bigint, text, text, numeric, numeric, integer, timestamptz) to authenticated;
 grant execute on function public.cambiar_estado_oferta_tienda(bigint, text) to authenticated;
+
+-- Actualiza el esquema que PostgREST usa para resolver las llamadas RPC.
+notify pgrst, 'reload schema';

@@ -52,7 +52,7 @@ fun TiendaCard(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         border = CardDefaults.outlinedCardBorder().copy(
-            brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline)
+            brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
         ),
         modifier = modifier
             .fillMaxWidth()
@@ -65,12 +65,12 @@ fun TiendaCard(
             // Contenedor del logotipo de la tienda
             Box(
                 modifier = Modifier
-                    .size(54.dp)
+                    .size(60.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .border(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = MaterialTheme.colorScheme.outlineVariant,
                         shape = RoundedCornerShape(12.dp)
                     ),
                 contentAlignment = Alignment.Center
