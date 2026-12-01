@@ -189,6 +189,7 @@ fun OfertaCard(
                 }
 
                 if (mostrarReservar) {
+                    Text(androidx.compose.ui.res.stringResource(com.example.caseritoapp.R.string.plazo_retiro), style = MaterialTheme.typography.labelSmall)
                     TextButton(
                         onClick = onReservarClick,
                         enabled = !reservando && (stockRestante == null || stockRestante > 0),

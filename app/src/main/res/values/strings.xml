@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">CaseritoApp</string>
+    <string name="app_name">Caserito</string>
+    <string name="plazo_retiro">Retiro en un máximo de 2 horas o hasta el fin de la oferta, lo que ocurra primero.</string>
 </resources>

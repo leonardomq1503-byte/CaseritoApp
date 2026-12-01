@@ -1,9 +1,8 @@
 package com.example.caseritoapp.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import androidx.room.Update
 import com.example.caseritoapp.data.local.entity.TiendaEntity
 import com.example.caseritoapp.data.local.entity.UbicacionEntity
@@ -40,13 +39,13 @@ interface TiendaDao {
     @Query("SELECT * FROM ubicaciones WHERE id = :id LIMIT 1")
     suspend fun getUbicacionPorId(id: Long): UbicacionEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertTiendas(tiendas: List<TiendaEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertTienda(tienda: TiendaEntity): Long
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertUbicaciones(ubicaciones: List<UbicacionEntity>)
 
     @Update

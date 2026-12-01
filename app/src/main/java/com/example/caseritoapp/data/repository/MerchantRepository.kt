@@ -1,6 +1,7 @@
 package com.example.caseritoapp.data.repository
 
 import com.example.caseritoapp.data.remote.SupabaseClientProvider
+import com.example.caseritoapp.data.remote.dto.ReservaRecibida
 import com.example.caseritoapp.data.remote.dto.MerchantLocationDto
 import com.example.caseritoapp.data.remote.dto.MerchantOfferCreatedDto
 import com.example.caseritoapp.data.remote.dto.MerchantOfferDto
@@ -27,6 +28,15 @@ class MerchantRepository(
 ) {
     suspend fun misTiendas(): List<MerchantStoreDto> = withContext(Dispatchers.IO) {
         supabase.postgrest.rpc("listar_mis_tiendas").decodeList<MerchantStoreDto>()
+    }
+
+    suspend fun reservasRecibidas() = supabase.postgrest.rpc("reservas_recibidas").decodeList<ReservaRecibida>()
+
+    suspend fun atenderReserva(id: Long, estado: String) {
+        supabase.postgrest.rpc("atender_reserva", buildJsonObject {
+            put("p_id", id)
+            put("p_estado", estado)
+        })
     }
 
     suspend fun misUbicaciones(): List<MerchantLocationDto> = withContext(Dispatchers.IO) {

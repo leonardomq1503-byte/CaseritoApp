@@ -1,6 +1,7 @@
 package com.example.caseritoapp.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
+import com.example.caseritoapp.data.remote.dto.ReservaRecibida
 import androidx.lifecycle.viewModelScope
 import com.example.caseritoapp.data.remote.dto.MerchantLocationDto
 import com.example.caseritoapp.data.remote.dto.MerchantOfferDto
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class MerchantUiState(
+    val reservas: List<ReservaRecibida>? = null,
+    val errorReservas: String? = null,
     val sesionActiva: Boolean = false,
     val tiendas: List<MerchantStoreDto> = emptyList(),
     val ubicaciones: List<MerchantLocationDto> = emptyList(),
@@ -37,7 +40,7 @@ class MerchantViewModel(
     init { refrescar() }
 
     fun refrescar() {
-        if (_uiState.value.cargando) return
+        if (_uiState.value.cargando || _uiState.value.guardando) return
         viewModelScope.launch {
             if (authRepository.getCurrentUserInfo() == null) {
                 _uiState.value = MerchantUiState(error = "Inicia sesión para administrar tu comercio.")
@@ -50,7 +53,12 @@ class MerchantViewModel(
                 val ofertas = if (sucursales.isNotEmpty()) merchantRepository.misOfertas() else emptyList()
                 Triple(tiendas, sucursales, ofertas)
             }.onSuccess { (tiendas, sucursales, ofertas) ->
+                val reservas = runCatching {
+                    if (tiendas.any { it.estado == "verificada" }) merchantRepository.reservasRecibidas() else emptyList()
+                }
                 _uiState.value = _uiState.value.copy(
+                    reservas = reservas.getOrNull(),
+                    errorReservas = if (reservas.isFailure) "No se pudieron consultar las reservas. Actualiza el panel." else null,
                     tiendas = tiendas,
                     ubicaciones = sucursales,
                     ofertas = ofertas,
@@ -63,6 +71,20 @@ class MerchantViewModel(
                     error = mensajeErrorCarga(error)
                 )
             }
+        }
+    }
+
+    fun atenderReserva(id: Long, estado: String) {
+        if (_uiState.value.guardando || _uiState.value.cargando) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(guardando = true, mensaje = null, error = null)
+            val resultado = runCatching { merchantRepository.atenderReserva(id, estado) }
+            _uiState.value = _uiState.value.copy(guardando = false, mensaje = when {
+                resultado.isFailure -> "No se pudo confirmar el cambio. Revisa el estado actualizado."
+                estado == "confirmada" -> "Reserva confirmada para el recojo."
+                else -> "Recogida registrada."
+            })
+            refrescar()
         }
     }
 

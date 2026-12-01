@@ -147,7 +147,7 @@ class HomeViewModel(
                     cantidad = 1
                 )
                 _reservaFeedback.value =
-                    "Reserva confirmada. Quedan ${reserva.stockRestante} unidades disponibles."
+                    "Reserva pendiente de confirmación. Quedan ${reserva.stockRestante} unidades disponibles."
             } catch (error: Exception) {
                 _reservaFeedback.value = error.message?.takeIf { it.isNotBlank() }
                     ?: "No se pudo completar la reserva. Intenta nuevamente."
@@ -165,8 +165,8 @@ class HomeViewModel(
         viewModelScope.launch {
             _syncStatus.value = SyncStatus(isSyncing = true, error = null)
 
-            val resOfertas = ofertaRepository.syncOfertas()
             val resTiendas = tiendaRepository.syncTiendas()
+            val resOfertas = ofertaRepository.syncOfertas()
 
             val errorMsg = if (resOfertas.isFailure || resTiendas.isFailure) {
                 "Modo sin conexión: mostrando datos guardados"

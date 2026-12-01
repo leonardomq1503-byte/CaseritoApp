@@ -126,6 +126,30 @@ fun MerchantScreen(
                 contentPadding = PaddingValues(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (tab == Screen.Merchant && state.tiendas.any { it.estado == "verificada" }) {
+                    item { Text("Reservas recibidas", style = MaterialTheme.typography.headlineSmall) }
+                    state.errorReservas?.let { aviso -> item { Text(aviso, color = MaterialTheme.colorScheme.error) } }
+                    if (state.reservas?.isEmpty() == true) item { Text("Aún no has recibido reservas.") }
+                    items(state.reservas.orEmpty(), key = { "reserva-${it.id}" }) { reserva ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Reserva #${reserva.id} · ${reserva.cliente}", style = MaterialTheme.typography.titleMedium)
+                                Text("${reserva.cantidad} × ${reserva.producto}")
+                                Text("${reserva.tienda} · ${reserva.sucursal}")
+                                Text("Estado: ${reserva.estado.replaceFirstChar { it.uppercase() }}")
+                                reserva.plazo?.let { Text("Plazo de recojo: $it", style = MaterialTheme.typography.bodySmall) }
+                                if (reserva.estado in listOf("pendiente", "confirmada")) {
+                                    if (reserva.vencida) Text("Plazo vencido") else {
+                                        val pendiente = reserva.estado == "pendiente"
+                                        Button(enabled = !state.guardando && !state.cargando, onClick = {
+                                            viewModel.atenderReserva(reserva.id, if (pendiente) "confirmada" else "recogida")
+                                        }) { Text(if (pendiente) "Confirmar para recojo" else "Marcar como recogida") }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if (tab != Screen.MerchantOffers) items(state.tiendas, key = { it.id }) { store ->
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.padding(14.dp)) {

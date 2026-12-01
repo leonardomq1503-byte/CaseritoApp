@@ -40,6 +40,14 @@ import com.example.caseritoapp.CaseritoApplication
 import com.example.caseritoapp.ui.viewmodel.CaseritoViewModelFactory
 import com.example.caseritoapp.ui.viewmodel.ReservasViewModel
 
+@OptIn(kotlin.time.ExperimentalTime::class)
+private fun formatearPlazo(valor: String): String {
+    val instante = kotlin.time.Instant.parseOrNull(valor) ?: return valor
+    val formato = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.forLanguageTag("es-PE"))
+    formato.timeZone = java.util.TimeZone.getTimeZone("America/Lima")
+    return formato.format(java.util.Date(instante.toEpochMilliseconds())) + " (hora de Perú)"
+}
+
 @Composable
 fun ReservasScreen(
     onNavigateBack: () -> Unit,
@@ -159,7 +167,7 @@ fun ReservasScreen(
                             )
                             reserva.fechaExpiracion?.let { expiracion ->
                                 Text(
-                                    "Retira hasta: ${expiracion.take(16).replace('T', ' ')}",
+                                    "Plazo de retiro: ${formatearPlazo(expiracion)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

@@ -100,7 +100,7 @@ class ProductDetailViewModel(
             }.onSuccess { reserva ->
                 _uiState.value = _uiState.value.copy(
                     reservando = false,
-                    mensajeReserva = "Reserva confirmada. Quedan ${reserva.stockRestante} unidades disponibles."
+                    mensajeReserva = "Reserva pendiente de confirmación. Quedan ${reserva.stockRestante} unidades disponibles."
                 )
             }.onFailure { error ->
                 _uiState.value = _uiState.value.copy(

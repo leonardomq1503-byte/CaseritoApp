@@ -76,7 +76,7 @@ fun HomeScreen(
     reservaFeedback?.let { mensaje ->
         AlertDialog(
             onDismissRequest = viewModel::limpiarReservaFeedback,
-            title = { Text(if (mensaje.startsWith("Reserva confirmada")) "¡Listo!" else "Reserva") },
+            title = { Text("Reserva") },
             text = { Text(mensaje) },
             confirmButton = {
                 TextButton(onClick = viewModel::limpiarReservaFeedback) { Text("Aceptar") }

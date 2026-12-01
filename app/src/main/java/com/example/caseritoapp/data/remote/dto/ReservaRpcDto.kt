@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ReservaRpcResult(
     @SerialName("reserva_id") val reservaId: Long,
-    @SerialName("stock_restante") val stockRestante: Int
+    @SerialName("stock_restante") val stockRestante: Int,
+    @SerialName("fecha_expiracion") val fechaExpiracion: String? = null
 )
 
 @Serializable

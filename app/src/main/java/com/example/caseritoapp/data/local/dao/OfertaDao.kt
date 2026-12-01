@@ -7,6 +7,7 @@ import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import androidx.room.Update
 import com.example.caseritoapp.data.local.entity.CategoriaEntity
 import com.example.caseritoapp.data.local.entity.ImagenProductoEntity
@@ -97,13 +98,13 @@ interface OfertaDao {
     @Query("SELECT * FROM categorias ORDER BY nombre ASC")
     fun getCategorias(): Flow<List<CategoriaEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertOfertas(ofertas: List<ProductoOfertaEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertOferta(oferta: ProductoOfertaEntity): Long
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertCategorias(categorias: List<CategoriaEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

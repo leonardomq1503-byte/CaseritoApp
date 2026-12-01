@@ -176,6 +176,7 @@ fun ProductDetailScreen(
                 Spacer(Modifier.height(16.dp))
             }
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(androidx.compose.ui.res.stringResource(com.example.caseritoapp.R.string.plazo_retiro), style = MaterialTheme.typography.bodySmall)
                 state.mensajeReserva?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(bottom = 8.dp)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(

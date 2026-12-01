@@ -83,7 +83,7 @@ class SearchViewModel(
             _reservaEnCurso.value = idProducto
             _mensajeReserva.value = null
             runCatching { reservaRepository.crearReserva(identidad.localUserId, idProducto, idUbicacion) }
-                .onSuccess { _mensajeReserva.value = "Reserva confirmada. Quedan ${it.stockRestante} unidades disponibles." }
+                .onSuccess { _mensajeReserva.value = "Reserva pendiente de confirmación. Quedan ${it.stockRestante} unidades disponibles." }
                 .onFailure { _mensajeReserva.value = it.message?.takeIf(String::isNotBlank) ?: "No se pudo reservar. Intenta nuevamente." }
             _reservaEnCurso.value = null
         }

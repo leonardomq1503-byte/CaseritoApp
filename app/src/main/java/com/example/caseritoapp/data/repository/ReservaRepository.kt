@@ -97,6 +97,7 @@ class ReservaRepository(
                     cantidad = cantidad,
                     estado = "pendiente",
                     fechaReserva = fechaReserva,
+                    fechaExpiracion = creada.fechaExpiracion,
                     idRemoto = creada.reservaId
                 )
             )

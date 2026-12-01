@@ -2,6 +2,19 @@ package com.example.caseritoapp.ui.store
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material3.Surface
+import com.example.caseritoapp.ui.viewmodel.MapViewModel
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.rememberCameraPositionState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,18 +61,28 @@ fun StoreRegistrationScreen(
     )
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var nombre by remember { mutableStateOf("") }
-    var sucursal by remember { mutableStateOf("") }
-    var direccion by remember { mutableStateOf("") }
-    var ciudad by remember { mutableStateOf("Arequipa") }
-    var razonSocial by remember { mutableStateOf("") }
-    var categoria by remember { mutableStateOf("") }
-    var telefono by remember { mutableStateOf("") }
-    var horarios by remember { mutableStateOf("") }
-    var latitud by remember { mutableStateOf("") }
-    var longitud by remember { mutableStateOf("") }
-    var validacion by remember { mutableStateOf<String?>(null) }
+    var nombre by rememberSaveable { mutableStateOf("") }
+    var sucursal by rememberSaveable { mutableStateOf("") }
+    var direccion by rememberSaveable { mutableStateOf("") }
+    var ciudad by rememberSaveable { mutableStateOf("Arequipa") }
+    var razonSocial by rememberSaveable { mutableStateOf("") }
+    var categoria by rememberSaveable { mutableStateOf("") }
+    var telefono by rememberSaveable { mutableStateOf("") }
+    var horarios by rememberSaveable { mutableStateOf("") }
+    var ubicacion by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    var mostrarMapa by rememberSaveable { mutableStateOf(false) }
+    var validacion by rememberSaveable { mutableStateOf<String?>(null) }
 
+    if (mostrarMapa) {
+        SelectorUbicacion(
+            inicial = ubicacion,
+            cerrar = { mostrarMapa = false },
+            confirmar = { punto ->
+                ubicacion = punto
+                mostrarMapa = false
+            }
+        )
+    }
     if (state.registered) {
         Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
             Text("Solicitud enviada", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -96,13 +119,12 @@ fun StoreRegistrationScreen(
         Campo("Horario de atención (opcional)", horarios, { horarios = it })
         Text("Ubicación en el mapa (opcional)", style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-        Text("Ingresa ambas coordenadas o deja ambas vacías. Puedes agregarlas después.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Campo("Latitud", latitud, { latitud = it }, KeyboardType.Decimal, Modifier.weight(1f))
-            Campo("Longitud", longitud, { longitud = it }, KeyboardType.Decimal, Modifier.weight(1f))
+        TextButton(onClick = { mostrarMapa = true }, enabled = !state.isLoading) {
+            Text(if (ubicacion == null) "Elegir ubicación en el mapa" else "Cambiar ubicación seleccionada")
         }
-
+        if (ubicacion != null) {
+            TextButton(onClick = { ubicacion = null }, enabled = !state.isLoading) { Text("Quitar ubicación") }
+        }
         (validacion ?: state.error)?.let { mensaje ->
             Text(mensaje, color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
@@ -110,15 +132,8 @@ fun StoreRegistrationScreen(
         Spacer(Modifier.height(12.dp))
         Button(
             onClick = {
-                val lat = latitud.replace(',', '.').toDoubleOrNull()
-                val lon = longitud.replace(',', '.').toDoubleOrNull()
                 validacion = when {
                     nombre.isBlank() || sucursal.isBlank() || direccion.isBlank() || ciudad.isBlank() -> "Completa los campos marcados con *"
-                    latitud.isNotBlank() && lat == null -> "La latitud no es válida"
-                    longitud.isNotBlank() && lon == null -> "La longitud no es válida"
-                    (latitud.isBlank()) != (longitud.isBlank()) -> "Ingresa latitud y longitud juntas, o deja ambas vacías"
-                    lat != null && lat !in -90.0..90.0 -> "La latitud debe estar entre -90 y 90"
-                    lon != null && lon !in -180.0..180.0 -> "La longitud debe estar entre -180 y 180"
                     else -> null
                 }
                 if (validacion == null) viewModel.registrar(
@@ -128,7 +143,7 @@ fun StoreRegistrationScreen(
                         razonSocial = razonSocial.trim().ifBlank { null },
                         categoriaPrincipal = categoria.trim().ifBlank { null },
                         telefono = telefono.trim().ifBlank { null }, horarios = horarios.trim().ifBlank { null },
-                        latitud = lat, longitud = lon
+                        latitud = ubicacion?.latitude, longitud = ubicacion?.longitude
                     )
                 )
             },
@@ -156,4 +171,34 @@ private fun Campo(
         keyboardOptions = KeyboardOptions(keyboardType = teclado),
         singleLine = true, modifier = modifier.fillMaxWidth().padding(vertical = 5.dp)
     )
+}
+
+@Composable
+private fun SelectorUbicacion(inicial: LatLng?, cerrar: () -> Unit, confirmar: (LatLng) -> Unit) {
+    val camara = rememberCameraPositionState {
+        val arequipa = LatLng(MapViewModel.AREQUIPA_LATITUDE, MapViewModel.AREQUIPA_LONGITUDE)
+        position = CameraPosition.fromLatLngZoom(inicial ?: arequipa, if (inicial == null) 14f else 17f)
+    }
+    Dialog(onDismissRequest = cerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            Column {
+                Text("Ubicación de la sucursal", style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(start = 20.dp, top = 16.dp))
+                Text("Mueve el mapa hasta que la punta del marcador señale la entrada de tu negocio.",
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    GoogleMap(modifier = Modifier.fillMaxSize(), cameraPositionState = camara)
+                    Icon(Icons.Filled.LocationOn, contentDescription = "Ubicación seleccionada",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.align(Alignment.Center).offset(y = (-20).dp).size(40.dp))
+                }
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = cerrar) { Text("Cancelar") }
+                    Button(onClick = { confirmar(camara.position.target) }, enabled = !camara.isMoving) {
+                        Text("Usar esta ubicación")
+                    }
+                }
+            }
+        }
+    }
 }
