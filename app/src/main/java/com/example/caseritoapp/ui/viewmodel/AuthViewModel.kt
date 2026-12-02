@@ -1,5 +1,6 @@
 package com.example.caseritoapp.ui.viewmodel
 
+import com.example.caseritoapp.data.repository.RegistroTienda
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.caseritoapp.data.repository.AuthRepository
@@ -74,8 +75,10 @@ class AuthViewModel(
         nombre: String,
         tipoUsuario: String,
         telefono: String,
-        ciudad: String
+        ciudad: String,
+        negocio: RegistroTienda? = null
     ) {
+        if (_uiState.value.isLoading) return
         if (email.isBlank() || pass.isBlank() || nombre.isBlank()) {
             _uiState.value = _uiState.value.copy(errorMessage = "Por favor completa los campos requeridos")
             return
@@ -89,7 +92,8 @@ class AuthViewModel(
                 nombre = nombre.trim(),
                 tipoUsuario = tipoUsuario,
                 telefono = telefono.trim(),
-                ciudad = ciudad.trim()
+                ciudad = ciudad.trim(),
+                negocio = negocio
             )
             if (result.isSuccess) {
                 val requiereVerificacion = authRepository.getCurrentUserInfo() == null

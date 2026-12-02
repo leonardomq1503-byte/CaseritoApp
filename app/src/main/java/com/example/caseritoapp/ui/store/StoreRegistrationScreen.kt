@@ -174,7 +174,7 @@ private fun Campo(
 }
 
 @Composable
-private fun SelectorUbicacion(inicial: LatLng?, cerrar: () -> Unit, confirmar: (LatLng) -> Unit) {
+internal fun SelectorUbicacion(inicial: LatLng?, cerrar: () -> Unit, confirmar: (LatLng) -> Unit) {
     val camara = rememberCameraPositionState {
         val arequipa = LatLng(MapViewModel.AREQUIPA_LATITUDE, MapViewModel.AREQUIPA_LONGITUDE)
         position = CameraPosition.fromLatLngZoom(inicial ?: arequipa, if (inicial == null) 14f else 17f)

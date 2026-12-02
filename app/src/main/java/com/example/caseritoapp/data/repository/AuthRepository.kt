@@ -4,6 +4,7 @@ import com.example.caseritoapp.data.local.dao.UsuarioDao
 import com.example.caseritoapp.data.local.entity.UsuarioEntity
 import com.example.caseritoapp.data.remote.SupabaseClientProvider
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.providers.builtin.Email
@@ -105,9 +106,20 @@ class AuthRepository(
         nombre: String,
         tipoUsuario: String,
         telefono: String,
-        ciudad: String
+        ciudad: String,
+        negocio: RegistroTienda? = null
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
+            if (negocio != null) {
+                val disponible = try {
+                    supabase.postgrest.rpc("alta_comercio_disponible").decodeAs<Boolean>()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error("No pudimos comprobar el registro de comercios. Revisa tu conexión e intenta nuevamente.")
+                }
+                check(disponible) { "El registro de comercios todavía no está habilitado." }
+            }
             supabase.auth.signUpWith(Email) {
                 this.email = email
                 this.password = pass
@@ -116,6 +128,15 @@ class AuthRepository(
                     put("tipo_usuario", tipoUsuario)
                     put("telefono", telefono)
                     put("ciudad_preferida", ciudad)
+                    negocio?.let {
+                        put("solicitud_tienda", buildJsonObject {
+                            put("nombre", it.nombreComercial)
+                            put("direccion", it.direccion)
+                            put("ciudad", it.ciudad)
+                            put("latitud", it.latitud)
+                            put("longitud", it.longitud)
+                        })
+                    }
                 }
             }
             // Cuando Supabase tiene la confirmación de correo desactivada, signup crea una sesión.

@@ -27,6 +27,7 @@ import com.example.caseritoapp.ui.components.EstadoBadge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,6 +40,23 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.caseritoapp.CaseritoApplication
 import com.example.caseritoapp.ui.viewmodel.CaseritoViewModelFactory
 import com.example.caseritoapp.ui.viewmodel.ReservasViewModel
+import kotlinx.coroutines.delay
+
+@OptIn(kotlin.time.ExperimentalTime::class)
+@Composable
+private fun plazoAbierto(fecha: String?): Boolean {
+    val fin = remember(fecha) { fecha?.let { kotlin.time.Instant.parseOrNull(it)?.toEpochMilliseconds() } }
+        ?: return true
+    val abierto by produceState(fin > System.currentTimeMillis(), fin) {
+        val restante = fin - System.currentTimeMillis()
+        value = restante > 0
+        if (restante > 0) {
+            delay(restante)
+            value = false
+        }
+    }
+    return abierto
+}
 
 @OptIn(kotlin.time.ExperimentalTime::class)
 private fun formatearPlazo(valor: String): String {
@@ -63,12 +81,14 @@ fun ReservasScreen(
     var reservaAConfirmar by remember { mutableStateOf<Long?>(null) }
 
     reservaAConfirmar?.let { idRemoto ->
+        val seleccionada = state.reservas.firstOrNull { it.reserva.idRemoto == idRemoto }?.reserva
+        val cancelable = seleccionada?.estado == "pendiente" && plazoAbierto(seleccionada.fechaExpiracion)
         AlertDialog(
             onDismissRequest = { reservaAConfirmar = null },
             title = { Text("¿Cancelar reserva?") },
             text = { Text("La reserva quedará cancelada y las unidades volverán al stock de la tienda.") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(enabled = cancelable, onClick = {
                     reservaAConfirmar = null
                     viewModel.cancelarReserva(idRemoto)
                 }) { Text("Sí, cancelar") }
@@ -172,7 +192,7 @@ fun ReservasScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            if (reserva.estado == "pendiente" && reserva.idRemoto != null) {
+                            if (reserva.estado == "pendiente" && reserva.idRemoto != null && plazoAbierto(reserva.fechaExpiracion)) {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Button(
                                     onClick = { reservaAConfirmar = reserva.idRemoto },

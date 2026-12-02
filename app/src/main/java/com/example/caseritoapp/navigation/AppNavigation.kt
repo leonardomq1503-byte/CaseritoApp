@@ -179,8 +179,8 @@ fun AppNavigation(
                 onNavigateToVerification = { destination ->
                     navController.navigate(Screen.Verification.createRoute(destination))
                 },
-                onRegistrationSuccess = {
-                    navController.navigate(Screen.Profile.route) {
+                onRegistrationSuccess = { esComerciante ->
+                    navController.navigate(if (esComerciante) Screen.Merchant.route else Screen.Profile.route) {
                         popUpTo(navController.graph.startDestinationId) { inclusive = true }
                     }
                 },

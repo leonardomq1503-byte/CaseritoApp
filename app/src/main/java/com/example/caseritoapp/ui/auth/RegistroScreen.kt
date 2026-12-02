@@ -51,6 +51,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.caseritoapp.data.repository.RegistroTienda
+import com.example.caseritoapp.ui.store.SelectorUbicacion
+import com.google.android.gms.maps.model.LatLng
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +79,7 @@ import com.example.caseritoapp.ui.viewmodel.CaseritoViewModelFactory
 @Composable
 fun RegistroScreen(
     onNavigateToVerification: (String) -> Unit,
-    onRegistrationSuccess: () -> Unit,
+    onRegistrationSuccess: (Boolean) -> Unit,
     onNavigateToLogin: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -88,13 +92,22 @@ fun RegistroScreen(
     val authState by viewModel.uiState.collectAsStateWithLifecycle()
 
     // Tipo de cuenta: 'cliente' o 'staff_tienda'
-    var tipoUsuario by remember { mutableStateOf("cliente") }
+    var tipoUsuario by rememberSaveable { mutableStateOf("cliente") }
 
-    var nombreCompleto by remember { mutableStateOf("") }
-    var nombreTienda by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var telefono by remember { mutableStateOf("") }
-    var ciudad by remember { mutableStateOf("Arequipa") }
+    var nombreCompleto by rememberSaveable { mutableStateOf("") }
+    var direccion by rememberSaveable { mutableStateOf("") }
+    var ubicacion by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    var mostrarMapa by rememberSaveable { mutableStateOf(false) }
+    if (mostrarMapa) {
+        SelectorUbicacion(ubicacion, cerrar = { mostrarMapa = false }, confirmar = {
+            ubicacion = it
+            mostrarMapa = false
+        })
+    }
+    var nombreTienda by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var telefono by rememberSaveable { mutableStateOf("") }
+    var ciudad by rememberSaveable { mutableStateOf("Arequipa") }
     var password by remember { mutableStateOf("") }
     var passwordConfirm by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -107,7 +120,7 @@ fun RegistroScreen(
         if (authState.registerSuccess) {
             val necesitaCodigo = authState.registrationNeedsEmailVerification
             viewModel.limpiarEstado()
-            if (necesitaCodigo) onNavigateToVerification(email) else onRegistrationSuccess()
+            if (necesitaCodigo) onNavigateToVerification(email) else onRegistrationSuccess(tipoUsuario == "staff_tienda")
         }
     }
 
@@ -243,6 +256,15 @@ fun RegistroScreen(
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = direccion, onValueChange = { direccion = it; localErrorMessage = null },
+                label = { Text("Dirección de la sucursal principal") }, singleLine = true,
+                colors = coloresCampo(), modifier = Modifier.fillMaxWidth()
+            )
+            TextButton(onClick = { focusManager.clearFocus(); mostrarMapa = true }) {
+                Text(if (ubicacion == null) "Elegir ubicación en el mapa (opcional)" else "Cambiar ubicación seleccionada")
+            }
         }
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -321,7 +343,7 @@ fun RegistroScreen(
 
         // Campo: Ciudad
         Text(
-            text = "Ciudad preferida",
+            text = if (tipoUsuario == "staff_tienda") "Ciudad de la sucursal" else "Ciudad preferida",
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -473,6 +495,8 @@ fun RegistroScreen(
                 focusManager.clearFocus()
                 if (nombreCompleto.isBlank() || email.isBlank() || telefono.isBlank() || password.isBlank()) {
                     localErrorMessage = "Por favor completa los campos obligatorios"
+                } else if (tipoUsuario == "staff_tienda" && (nombreTienda.isBlank() || direccion.isBlank() || ciudad.isBlank())) {
+                    localErrorMessage = "Completa el nombre, la dirección y la ciudad de la tienda"
                 } else if (password != passwordConfirm) {
                     localErrorMessage = "Las contraseñas no coinciden"
                 } else if (password.length < 6) {
@@ -480,15 +504,16 @@ fun RegistroScreen(
                 } else if (!aceptaTerminos) {
                     localErrorMessage = "Debes aceptar los Términos de Servicio"
                 } else {
-                    val nombreFinal = if (tipoUsuario == "staff_tienda" && nombreTienda.isNotBlank()) {
-                        "$nombreCompleto ($nombreTienda)"
-                    } else {
-                        nombreCompleto
-                    }
+                    val negocio = if (tipoUsuario == "staff_tienda") RegistroTienda(
+                        nombreComercial = nombreTienda.trim(), nombreSucursal = "Principal",
+                        direccion = direccion.trim(), ciudad = ciudad.trim(),
+                        latitud = ubicacion?.latitude, longitud = ubicacion?.longitude
+                    ) else null
                     viewModel.signUp(
                         email = email,
                         pass = password,
-                        nombre = nombreFinal,
+                        nombre = nombreCompleto,
+                        negocio = negocio,
                         tipoUsuario = tipoUsuario,
                         telefono = telefono,
                         ciudad = ciudad
