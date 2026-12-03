@@ -251,6 +251,7 @@ fun HomeScreen(
                         val esFav = oferta.id in idsFavoritos
 
                         OfertaCard(
+                            modifier = Modifier.animateItem(),
                             nombre = oferta.nombre,
                             tienda = item.nombreTienda ?: item.nombreSucursal ?: "Tienda Caserito",
                             precioOriginal = oferta.precioOriginal,

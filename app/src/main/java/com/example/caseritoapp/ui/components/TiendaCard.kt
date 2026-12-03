@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.CardDefaults
@@ -148,11 +146,7 @@ fun TiendaCard(
 
             if (onFavoritoClick != null) {
                 IconButton(onClick = onFavoritoClick) {
-                    Icon(
-                        imageVector = if (esFavorita) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = if (esFavorita) "Quitar tienda de favoritos" else "Guardar tienda en favoritos",
-                        tint = if (esFavorita) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    CorazonFavorito(esFavorita, "Guardar tienda en favoritos", "Quitar tienda de favoritos")
                 }
             } else {
                 Icon(

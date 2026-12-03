@@ -84,7 +84,7 @@ fun FavoritesScreen(
                         mostrarReservar = false,
                         stockRestante = offer.stockDisponible,
                         onClick = { onNavigateToProduct(offer.id) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().animateItem()
                     )
                 }
             }
@@ -92,6 +92,7 @@ fun FavoritesScreen(
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(state.stores, key = { it.id }) { store ->
                     TiendaCard(
+                        modifier = Modifier.animateItem(),
                         nombre = store.nombreComercial,
                         categoria = store.categoriaPrincipal ?: "Comercio local",
                         distanciaAprox = "Ver sucursales",

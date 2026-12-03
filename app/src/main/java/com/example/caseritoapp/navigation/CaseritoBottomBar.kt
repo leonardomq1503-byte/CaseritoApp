@@ -1,6 +1,12 @@
 package com.example.caseritoapp.navigation
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.Alignment
@@ -35,7 +41,12 @@ fun CaseritoBottomBar(
         Row(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).selectableGroup()) {
             tabs.forEach { tab ->
                 val active = selected == tab
-                val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val tint by animateColorAsState(
+                    if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tween(160), label = "Color de pestaña"
+                )
+                val indicador by animateFloatAsState(if (active) 1f else 0f, tween(180), label = "Indicador de pestaña")
+                val fondoIndicador = MaterialTheme.colorScheme.primaryContainer
                 Column(
                     modifier = Modifier.weight(1f).selectable(
                         selected = active, role = Role.Tab,
@@ -52,12 +63,15 @@ fun CaseritoBottomBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    BadgedBox(badge = {
-                        if (tab == Screen.Alerts && alertasNoLeidas > 0) Badge(containerColor = MaterialTheme.colorScheme.primary)
-                    }) {
-                        Icon(if (active) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = if (tab == Screen.Alerts && alertasNoLeidas > 0) "$alertasNoLeidas sin leer" else null,
-                            tint = tint, modifier = Modifier.size(22.dp))
+                    Box(Modifier.size(width = 48.dp, height = 26.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().scale(indicador, 1f).background(fondoIndicador, CircleShape))
+                        BadgedBox(badge = {
+                            if (tab == Screen.Alerts && alertasNoLeidas > 0) Badge(containerColor = MaterialTheme.colorScheme.primary)
+                        }) {
+                            Icon(if (active) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = if (tab == Screen.Alerts && alertasNoLeidas > 0) "$alertasNoLeidas sin leer" else null,
+                                tint = tint, modifier = Modifier.size(22.dp))
+                        }
                     }
                     Spacer(Modifier.height(2.dp))
                     Text(tab.title, color = tint, style = MaterialTheme.typography.labelSmall,

@@ -162,6 +162,7 @@ fun SearchScreen(
                             } else 0
 
                             OfertaCard(
+                                modifier = Modifier.animateItem(),
                                 nombre = oferta.nombre,
                                 tienda = item.nombreTienda ?: item.nombreSucursal ?: "Tienda Caserito",
                                 precioOriginal = oferta.precioOriginal,
@@ -198,6 +199,7 @@ fun SearchScreen(
 
                 items(uiState.tiendas, key = { it.id }) { tienda ->
                     TiendaCard(
+                        modifier = Modifier.animateItem(),
                         nombre = tienda.nombreComercial,
                         categoria = tienda.categoriaPrincipal ?: "Comercio Local",
                         direccion = tienda.razonSocial ?: "Arequipa, Perú",
