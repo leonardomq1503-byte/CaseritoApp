@@ -1,6 +1,8 @@
 package com.example.caseritoapp.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.ViewModelProvider
 import com.example.caseritoapp.CaseritoApplication
 
@@ -9,7 +11,7 @@ class CaseritoViewModelFactory(
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+    override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
         return when {
             modelClass.isAssignableFrom(HomeViewModel::class.java) -> {
                 HomeViewModel(
@@ -22,6 +24,7 @@ class CaseritoViewModelFactory(
             }
             modelClass.isAssignableFrom(SearchViewModel::class.java) -> {
                 SearchViewModel(
+                    savedState = extras.createSavedStateHandle(),
                     ofertaRepository = application.ofertaRepository,
                     tiendaRepository = application.tiendaRepository,
                     favoritoRepository = application.favoritoRepository,

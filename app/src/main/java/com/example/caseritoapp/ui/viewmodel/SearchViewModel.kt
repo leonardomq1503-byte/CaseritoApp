@@ -1,5 +1,6 @@
 package com.example.caseritoapp.ui.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.caseritoapp.data.local.dao.OfertaConDetalle
@@ -34,6 +35,7 @@ data class SearchUiState(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModel(
+    private val savedState: SavedStateHandle,
     private val ofertaRepository: OfertaRepository,
     private val tiendaRepository: TiendaRepository,
     private val favoritoRepository: FavoritoRepository,
@@ -91,8 +93,7 @@ class SearchViewModel(
 
     fun limpiarMensajeReserva() { _mensajeReserva.value = null }
 
-    private val _query = MutableStateFlow("")
-    val query: StateFlow<String> = _query.asStateFlow()
+    private val _query = savedState.getStateFlow("query", "")
 
     private val _categoriaSeleccionada = MutableStateFlow("Todas")
     val categoriaSeleccionada: StateFlow<String> = _categoriaSeleccionada.asStateFlow()
@@ -144,7 +145,7 @@ class SearchViewModel(
     )
 
     fun onQueryChange(newQuery: String) {
-        _query.value = newQuery
+        savedState["query"] = newQuery
     }
 
     fun onCategoriaChange(categoria: String) {

@@ -26,6 +26,13 @@ data class NuevaOferta(
 class MerchantRepository(
     private val supabase: SupabaseClient = SupabaseClientProvider.client
 ) {
+    suspend fun renombrarTienda(id: Long, nombre: String) {
+        supabase.postgrest.rpc("renombrar_mi_tienda", buildJsonObject {
+            put("p_id", id)
+            put("p_nombre", nombre.trim())
+        })
+    }
+
     suspend fun misTiendas(): List<MerchantStoreDto> = withContext(Dispatchers.IO) {
         supabase.postgrest.rpc("listar_mis_tiendas").decodeList<MerchantStoreDto>()
     }

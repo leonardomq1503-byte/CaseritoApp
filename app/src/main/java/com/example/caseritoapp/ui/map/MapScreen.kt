@@ -33,7 +33,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import android.Manifest
+import android.location.LocationManager
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.location.LocationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -56,7 +65,7 @@ import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
-import kotlinx.coroutines.launch
+
 
 @Composable
 fun MapScreen(
@@ -70,7 +79,17 @@ fun MapScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    var permiso by remember { mutableStateOf(context.puedeMostrarUbicacion()) }
+    var buscando by remember { mutableStateOf(false) }
+    val solicitarPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        permiso = context.puedeMostrarUbicacion()
+        buscando = permiso
+        if (!permiso) Toast.makeText(context, "Para mostrar tu posición, permite el acceso a la ubicación en Ajustes de Caserito.", Toast.LENGTH_LONG).show()
+    }
+    LifecycleResumeEffect(context) {
+        permiso = context.puedeMostrarUbicacion()
+        onPauseOrDispose { buscando = false }
+    }
 
     // Centro de Arequipa usado como vista inicial.
     val arequipaCenter = remember {
@@ -79,6 +98,30 @@ fun MapScreen(
 
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(arequipaCenter, 13.5f)
+    }
+
+    LaunchedEffect(buscando, permiso) {
+        if (!buscando || !permiso) return@LaunchedEffect
+        try {
+            val servicio = context.getSystemService(LocationManager::class.java)
+            if (servicio == null || !LocationManagerCompat.isLocationEnabled(servicio)) {
+                Toast.makeText(context, "Activa la ubicación del dispositivo y vuelve a intentarlo.", Toast.LENGTH_LONG).show()
+                return@LaunchedEffect
+            }
+            val posicion = context.buscarUbicacionActual()
+            if (posicion == null) {
+                Toast.makeText(context, "Todavía no se pudo obtener tu posición. Inténtalo de nuevo.", Toast.LENGTH_LONG).show()
+            } else {
+                viewModel.cerrarTarjeta()
+                val zoom = if (context.tienePermisoUbicacion(Manifest.permission.ACCESS_FINE_LOCATION)) 16f else 13f
+                cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(LatLng(posicion.latitude, posicion.longitude), zoom), 650)
+            }
+        } catch (_: SecurityException) {
+            permiso = context.puedeMostrarUbicacion()
+            Toast.makeText(context, "Revisa el permiso de ubicación de Caserito.", Toast.LENGTH_LONG).show()
+        } finally {
+            buscando = false
+        }
     }
 
     val uiSettings = remember {
@@ -94,9 +137,9 @@ fun MapScreen(
     }
 
     // Estilo Clean Caserito aplicado al mapa
-    val mapProperties = remember {
+    val mapProperties = remember(permiso) {
         MapProperties(
-            isMyLocationEnabled = false,
+            isMyLocationEnabled = permiso,
             mapStyleOptions = MapStyleOptions(CaseritoMapStyle.JSON_STYLE)
         )
     }
@@ -229,24 +272,21 @@ fun MapScreen(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 16.dp),
             horizontalAlignment = Alignment.End
         ) {
-            // Botón flotante para re-centrar la vista en Arequipa
             FloatingActionButton(
                 onClick = {
-                    scope.launch {
-                        cameraPositionState.animate(
-                            update = CameraUpdateFactory.newLatLngZoom(arequipaCenter, 13.5f),
-                            durationMs = 700
-                        )
-                    }
+                    permiso = context.puedeMostrarUbicacion()
+                    if (permiso) buscando = true
+                    else solicitarPermiso.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 },
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .padding(end = 16.dp, bottom = 12.dp)
             ) {
-                Icon(
+                if (buscando) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                else Icon(
                     imageVector = Icons.Outlined.MyLocation,
-                    contentDescription = "Centrar en mi zona"
+                    contentDescription = "Centrar en mi ubicación"
                 )
             }
 

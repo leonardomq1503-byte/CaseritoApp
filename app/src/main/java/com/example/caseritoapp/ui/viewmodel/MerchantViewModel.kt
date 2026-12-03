@@ -19,6 +19,7 @@ data class MerchantUiState(
     val reservas: List<ReservaRecibida>? = null,
     val errorReservas: String? = null,
     val sesionActiva: Boolean = false,
+    val tiendasConsultadas: Boolean = false,
     val tiendas: List<MerchantStoreDto> = emptyList(),
     val ubicaciones: List<MerchantLocationDto> = emptyList(),
     val ofertas: List<MerchantOfferDto> = emptyList(),
@@ -46,11 +47,12 @@ class MerchantViewModel(
                 _uiState.value = MerchantUiState(error = "Inicia sesión para administrar tu comercio.")
                 return@launch
             }
-            _uiState.value = _uiState.value.copy(sesionActiva = true, cargando = true, error = null)
+            _uiState.value = _uiState.value.copy(sesionActiva = true, cargando = true, tiendasConsultadas = false, error = null)
             runCatching {
                 val tiendas = merchantRepository.misTiendas()
-                val sucursales = if (tiendas.any { it.estado == "verificada" }) merchantRepository.misUbicaciones() else emptyList()
-                val ofertas = if (sucursales.isNotEmpty()) merchantRepository.misOfertas() else emptyList()
+                _uiState.value = _uiState.value.copy(tiendas = tiendas, tiendasConsultadas = true)
+                val sucursales = if (tiendas.isNotEmpty()) merchantRepository.misUbicaciones() else emptyList()
+                val ofertas = if (sucursales.isNotEmpty() && tiendas.any { it.estado == "verificada" }) merchantRepository.misOfertas() else emptyList()
                 Triple(tiendas, sucursales, ofertas)
             }.onSuccess { (tiendas, sucursales, ofertas) ->
                 val reservas = runCatching {
@@ -71,6 +73,21 @@ class MerchantViewModel(
                     error = mensajeErrorCarga(error)
                 )
             }
+        }
+    }
+
+    fun renombrarTienda(id: Long, nombre: String) {
+        if (_uiState.value.guardando || _uiState.value.cargando) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(guardando = true, mensaje = null, error = null)
+            runCatching { merchantRepository.renombrarTienda(id, nombre) }
+                .onSuccess {
+                    _uiState.value = _uiState.value.copy(guardando = false, mensaje = "Nombre actualizado.")
+                    refrescar()
+                    tiendaRepository.syncTiendas()
+                }.onFailure {
+                    _uiState.value = _uiState.value.copy(guardando = false, error = "No se pudo guardar el nombre. Vuelve a intentarlo.")
+                }
         }
     }
 
@@ -103,8 +120,8 @@ class MerchantViewModel(
                     )
                     refrescar()
                 }
-                .onFailure { error ->
-                    _uiState.value = _uiState.value.copy(guardando = false, error = error.message ?: "No se pudo publicar la oferta.")
+                .onFailure {
+                    _uiState.value = _uiState.value.copy(guardando = false, error = "No se pudo confirmar la publicación. Actualiza el panel antes de intentarlo de nuevo.")
                 }
         }
     }
@@ -119,8 +136,8 @@ class MerchantViewModel(
                     _uiState.value = _uiState.value.copy(guardando = false, mensaje = if (nuevoEstado == "pausado") "Oferta pausada." else "Oferta reactivada.")
                     refrescar()
                 }
-                .onFailure { error ->
-                    _uiState.value = _uiState.value.copy(guardando = false, error = error.message ?: "No se pudo actualizar la oferta.")
+                .onFailure {
+                    _uiState.value = _uiState.value.copy(guardando = false, error = "No se pudo cambiar el estado de la oferta. Revisa su vigencia y actualiza el panel.")
                 }
         }
     }

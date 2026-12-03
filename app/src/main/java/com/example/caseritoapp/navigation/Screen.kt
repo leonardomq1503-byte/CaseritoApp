@@ -49,11 +49,13 @@ sealed class Screen(
     }
 
     data object Search : Screen(
-        route = "search",
+        route = "search?query={query}",
         title = "Buscar",
         selectedIcon = Icons.Filled.Search,
         unselectedIcon = Icons.Outlined.Search
-    )
+    ) {
+        fun createRoute(query: String) = "search?query=${android.net.Uri.encode(query)}"
+    }
 
     data object Map : Screen(
         route = "map",

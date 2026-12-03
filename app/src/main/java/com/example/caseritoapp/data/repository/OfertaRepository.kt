@@ -11,6 +11,11 @@ import com.example.caseritoapp.data.remote.dto.CategoriaDto
 import com.example.caseritoapp.data.remote.dto.ProductoOfertaDto
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -19,24 +24,35 @@ class OfertaRepository(
     private val ofertaDao: OfertaDao,
     private val supabase: SupabaseClient = SupabaseClientProvider.client
 ) {
+    // SQLite no invalida una consulta cuando pasa el tiempo y no cambia ninguna fila.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> Flow<T>.actualizarAlVencer(): Flow<T> =
+        ofertaDao.observarVencimientos().distinctUntilChanged().transformLatest {
+            emit(Unit)
+            for (fin in it) {
+                delay((fin - System.currentTimeMillis()).coerceAtLeast(0) + 1)
+                emit(Unit)
+            }
+        }.flatMapLatest { this }
+
     // Single Source of Truth: La UI siempre observa desde Room
-    val ofertasActivas: Flow<List<ProductoOfertaEntity>> = ofertaDao.getOfertasActivas()
-    val ofertasConDetalle: Flow<List<OfertaConDetalle>> = ofertaDao.getOfertasConDetalle()
+    val ofertasActivas: Flow<List<ProductoOfertaEntity>> = ofertaDao.getOfertasActivas().actualizarAlVencer()
+    val ofertasConDetalle: Flow<List<OfertaConDetalle>> = ofertaDao.getOfertasConDetalle().actualizarAlVencer()
     val categorias: Flow<List<CategoriaEntity>> = ofertaDao.getCategorias()
 
-    fun observarOfertaConDetalle(id: Long): Flow<OfertaConDetalle?> = ofertaDao.getOfertaConDetallePorId(id)
+    fun observarOfertaConDetalle(id: Long): Flow<OfertaConDetalle?> = ofertaDao.getOfertaConDetallePorId(id).actualizarAlVencer()
 
     fun observarImagenes(idProducto: Long): Flow<List<ImagenProductoEntity>> = ofertaDao.getImagenesPorProducto(idProducto)
 
     fun observarOfertasActivasPorTienda(idTienda: Long): Flow<List<OfertaConDetalle>> =
-        ofertaDao.getOfertasActivasPorTienda(idTienda)
+        ofertaDao.getOfertasActivasPorTienda(idTienda).actualizarAlVencer()
 
     fun getOfertasPorCategoria(categoriaId: Long): Flow<List<ProductoOfertaEntity>> {
-        return ofertaDao.getOfertasPorCategoria(categoriaId)
+        return ofertaDao.getOfertasPorCategoria(categoriaId).actualizarAlVencer()
     }
 
     fun buscarOfertas(query: String): Flow<List<ProductoOfertaEntity>> {
-        return ofertaDao.buscarOfertas(query)
+        return ofertaDao.buscarOfertas(query).actualizarAlVencer()
     }
 
     suspend fun getOfertaPorId(id: Long): ProductoOfertaEntity? {

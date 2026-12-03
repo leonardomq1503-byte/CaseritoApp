@@ -84,8 +84,11 @@ fun MerchantScreen(
         }
     }
 
-    LaunchedEffect(state.ubicaciones) {
-        if (locationId == null) locationId = state.ubicaciones.firstOrNull()?.id
+    val sucursalesVerificadas = state.ubicaciones.filter { loc ->
+        state.tiendas.any { it.id == loc.idTienda && it.estado == "verificada" }
+    }
+    LaunchedEffect(sucursalesVerificadas) {
+        if (sucursalesVerificadas.none { it.id == locationId }) locationId = sucursalesVerificadas.firstOrNull()?.id
     }
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -108,7 +111,9 @@ fun MerchantScreen(
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp)) }
         state.mensaje?.let { Text(it, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp)) }
 
-        if (state.sesionActiva && state.tiendas.isEmpty()) {
+        if (state.sesionActiva && !state.cargando && !state.tiendasConsultadas && state.error != null) {
+            OutlinedButton(onClick = viewModel::refrescar) { Text("Volver a consultar mis tiendas") }
+        } else if (state.sesionActiva && state.tiendasConsultadas && !state.cargando && state.tiendas.isEmpty()) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
                     Text("Registrar un negocio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -116,9 +121,6 @@ fun MerchantScreen(
                     Text("Envía la información de tu tienda y su primera sucursal. Podrás publicar ofertas cuando la solicitud sea verificada.")
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = onNavigateToRegistration) { Text("Registrar tienda") }
-                    if (state.error != null && !state.cargando) {
-                        OutlinedButton(onClick = viewModel::refrescar) { Text("Volver a consultar mis tiendas") }
-                    }
                 }
             }
         } else if (state.tiendas.isNotEmpty()) {
@@ -154,6 +156,20 @@ fun MerchantScreen(
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.padding(14.dp)) {
                             Text(store.nombreComercial, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            if (tab == Screen.MerchantStore) {
+                                var editando by remember(store.id, store.nombreComercial) { mutableStateOf(false) }
+                                var borrador by remember(store.id, store.nombreComercial) { mutableStateOf(store.nombreComercial) }
+                                if (editando) {
+                                    CampoOferta("Nombre comercial", borrador, { borrador = it.take(120) })
+                                    Row {
+                                        Button(enabled = !state.guardando && !state.cargando && borrador.isNotBlank() && borrador.trim() != store.nombreComercial,
+                                            onClick = { viewModel.renombrarTienda(store.id, borrador) }) { Text("Guardar") }
+                                        OutlinedButton(enabled = !state.guardando, onClick = { editando = false }) { Text("Cancelar") }
+                                    }
+                                } else {
+                                    OutlinedButton(onClick = { borrador = store.nombreComercial; editando = true }) { Text("Editar nombre") }
+                                }
+                            }
                             val colores = MaterialTheme.colorScheme
                             val (fondo, tinta) = when (store.estado) {
                                 "verificada" -> colores.tertiaryContainer to colores.onTertiaryContainer
@@ -194,7 +210,7 @@ fun MerchantScreen(
                     item {
                         Text("Sucursales", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            state.ubicaciones.filter { loc -> state.tiendas.any { it.id == loc.idTienda && it.estado == "verificada" } }.forEach { loc ->
+                            sucursalesVerificadas.forEach { loc ->
                                 FilterChip(selected = locationId == loc.id, onClick = { locationId = loc.id }, label = { Text(loc.nombreSucursal) })
                             }
                         }
@@ -202,7 +218,7 @@ fun MerchantScreen(
                     item {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("Ofertas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            OutlinedButton(onClick = { mostrarFormulario = !mostrarFormulario }, enabled = !state.guardando) {
+                            OutlinedButton(onClick = { mostrarFormulario = !mostrarFormulario }, enabled = !state.guardando && locationId != null) {
                                 Icon(Icons.Outlined.Add, contentDescription = null)
                                 Text(if (mostrarFormulario) "Cerrar" else "Nueva oferta")
                             }

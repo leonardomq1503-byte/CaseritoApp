@@ -7,6 +7,10 @@ import com.example.caseritoapp.data.local.entity.ProductoOfertaEntity
 import com.example.caseritoapp.data.local.entity.TiendaEntity
 import com.example.caseritoapp.data.local.entity.UbicacionEntity
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.withTimeout
+import com.example.caseritoapp.data.repository.OfertaRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -27,7 +31,8 @@ class CatalogoRoomTest {
                 fechaInicio = "2026-01-01", fechaFin = "2099-01-01", fechaCreacion = "")
             tiendas.insertTiendas(listOf(tienda))
             tiendas.insertUbicaciones(listOf(sucursal))
-            ofertas.insertOfertas(listOf(producto))
+            val vencido = producto.copy(id = 4, fechaFin = "2020-01-01T23:59:59-05:00")
+            ofertas.insertOfertas(listOf(producto, vencido))
 
             tiendas.insertTiendas(listOf(tienda.copy(nombreComercial = "Bodega El Sillar")))
             tiendas.insertUbicaciones(listOf(sucursal.copy(nombreSucursal = "Cercado")))
@@ -35,6 +40,17 @@ class CatalogoRoomTest {
             val detalle = ofertas.getOfertasActivasPorTienda(1).first().single()
             assertEquals("Cercado", detalle.nombreSucursal)
             assertEquals(producto.id, detalle.oferta.id)
+            assertEquals(producto.id, ofertas.buscarOfertas("Arroz").first().single().id)
+            assertEquals(true, ofertas.getOfertaConDetallePorId(vencido.id).first()?.vencida)
+
+            val formato = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", java.util.Locale.US)
+            formato.timeZone = java.util.TimeZone.getTimeZone("America/Lima")
+            val repo = OfertaRepository(ofertas)
+            val fin = formato.format(java.util.Date(System.currentTimeMillis() + 2500))
+            ofertas.insertOfertas(listOf(producto.copy(fechaFin = fin)))
+            val emisiones = withTimeout(8000) { repo.ofertasConDetalle.take(2).toList() }
+            assertEquals(listOf(producto.id), emisiones.first().map { it.oferta.id })
+            assertEquals(emptyList<Long>(), emisiones.last().map { it.oferta.id })
         } finally {
             db.close()
         }

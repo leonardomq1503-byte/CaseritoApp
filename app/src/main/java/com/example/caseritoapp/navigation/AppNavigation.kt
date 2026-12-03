@@ -67,7 +67,7 @@ fun AppNavigation(
 
         composable(Screen.Home.route) {
             HomeScreen(
-                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToSearch = { navController.navigate(Screen.Search.createRoute(it)) },
                 onNavigateToMap = { navController.navigate(Screen.Map.route) },
                 onNavigateToAlerts = { navController.navigate(Screen.Alerts.route) },
                 onNavigateToLogin = { navController.navigate(Screen.Login.route) },
@@ -76,7 +76,10 @@ fun AppNavigation(
             )
         }
 
-        composable(Screen.Search.route) {
+        composable(Screen.Search.route, arguments = listOf(navArgument("query") {
+            type = NavType.StringType
+            defaultValue = ""
+        })) {
             SearchScreen(
                 onNavigateToProductDetail = { id -> navController.navigate(Screen.ProductDetail.createRoute(id)) },
                 onNavigateToStoreDetail = { id -> navController.navigate(Screen.StoreDetail.createRoute(id)) },

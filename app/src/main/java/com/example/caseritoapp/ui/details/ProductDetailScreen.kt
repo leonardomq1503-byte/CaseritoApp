@@ -129,7 +129,7 @@ fun ProductDetailScreen(
 
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Tag(if (oferta.estado == "activo") "OFERTA ACTIVA" else oferta.estado.uppercase(), MaterialTheme.colorScheme.primary)
+                    Tag(if (item.vencida && oferta.estado == "activo") "OFERTA VENCIDA" else if (oferta.estado == "activo") "OFERTA ACTIVA" else oferta.estado.uppercase(), MaterialTheme.colorScheme.primary)
                     item.nombreCategoria?.let { Tag(it, MaterialTheme.colorScheme.tertiary) }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -192,7 +192,7 @@ fun ProductDetailScreen(
                     }
                     Button(
                         onClick = { if (state.estaAutenticado) viewModel.reservar() else onNavigateToLogin() },
-                        enabled = oferta.estado == "activo" && oferta.stockDisponible > 0 && !state.reservando,
+                        enabled = !item.vencida && oferta.estado == "activo" && oferta.stockDisponible > 0 && !state.reservando,
                         modifier = Modifier.weight(1.4f).height(50.dp), shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {

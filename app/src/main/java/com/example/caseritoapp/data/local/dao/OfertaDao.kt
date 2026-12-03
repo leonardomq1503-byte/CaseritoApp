@@ -24,15 +24,25 @@ data class OfertaConDetalle(
     val ciudad: String? = null,
     val latitud: Double? = null,
     val longitud: Double? = null,
+    val vencida: Boolean = false,
     val horarios: String? = null,
     val telefono: String? = null
 )
 
 @Dao
 interface OfertaDao {
+    @Query("""
+        SELECT DISTINCT CAST(ROUND((julianday(fecha_fin) - 2440587.5) * 86400000) AS INTEGER) AS fin
+        FROM productos_oferta
+        WHERE estado = 'activo' AND julianday(fecha_fin) > julianday('now')
+        ORDER BY fin
+    """)
+    fun observarVencimientos(): Flow<List<Long>>
+
 
     @Query("""
-        SELECT o.*, t.nombre_comercial AS nombre_tienda, u.nombre_sucursal AS nombre_sucursal,
+        SELECT o.*, (julianday(o.fecha_fin) IS NULL OR julianday(o.fecha_fin) <= julianday('now')) AS vencida,
+               t.nombre_comercial AS nombre_tienda, u.nombre_sucursal AS nombre_sucursal,
                c.nombre AS nombre_categoria, u.id_tienda AS id_tienda, u.direccion AS direccion,
                u.ciudad AS ciudad, u.latitud AS latitud, u.longitud AS longitud,
                u.horarios AS horarios, u.telefono AS telefono
@@ -40,13 +50,14 @@ interface OfertaDao {
         LEFT JOIN ubicaciones u ON o.id_ubicacion = u.id
         LEFT JOIN tiendas t ON u.id_tienda = t.id
         LEFT JOIN categorias c ON o.id_categoria = c.id
-        WHERE o.estado = 'activo'
+        WHERE o.estado = 'activo' AND julianday(o.fecha_fin) > julianday('now')
         ORDER BY o.fecha_inicio DESC
     """)
     fun getOfertasConDetalle(): Flow<List<OfertaConDetalle>>
 
     @Query("""
-        SELECT o.*, t.nombre_comercial AS nombre_tienda, u.nombre_sucursal AS nombre_sucursal,
+        SELECT o.*, (julianday(o.fecha_fin) IS NULL OR julianday(o.fecha_fin) <= julianday('now')) AS vencida,
+               t.nombre_comercial AS nombre_tienda, u.nombre_sucursal AS nombre_sucursal,
                c.nombre AS nombre_categoria, u.id_tienda AS id_tienda, u.direccion AS direccion,
                u.ciudad AS ciudad, u.latitud AS latitud, u.longitud AS longitud,
                u.horarios AS horarios, u.telefono AS telefono
@@ -60,7 +71,8 @@ interface OfertaDao {
     fun getOfertaConDetallePorId(id: Long): Flow<OfertaConDetalle?>
 
     @Query("""
-        SELECT o.*, t.nombre_comercial AS nombre_tienda, u.nombre_sucursal AS nombre_sucursal,
+        SELECT o.*, (julianday(o.fecha_fin) IS NULL OR julianday(o.fecha_fin) <= julianday('now')) AS vencida,
+               t.nombre_comercial AS nombre_tienda, u.nombre_sucursal AS nombre_sucursal,
                c.nombre AS nombre_categoria, u.id_tienda AS id_tienda, u.direccion AS direccion,
                u.ciudad AS ciudad, u.latitud AS latitud, u.longitud AS longitud,
                u.horarios AS horarios, u.telefono AS telefono
@@ -68,21 +80,21 @@ interface OfertaDao {
         LEFT JOIN ubicaciones u ON o.id_ubicacion = u.id
         LEFT JOIN tiendas t ON u.id_tienda = t.id
         LEFT JOIN categorias c ON o.id_categoria = c.id
-        WHERE u.id_tienda = :idTienda AND o.estado = 'activo'
+        WHERE u.id_tienda = :idTienda AND o.estado = 'activo' AND julianday(o.fecha_fin) > julianday('now')
         ORDER BY o.fecha_inicio DESC
     """)
     fun getOfertasActivasPorTienda(idTienda: Long): Flow<List<OfertaConDetalle>>
 
-    @Query("SELECT * FROM productos_oferta WHERE estado = 'activo' ORDER BY fecha_inicio DESC")
+    @Query("SELECT * FROM productos_oferta WHERE estado = 'activo' AND julianday(fecha_fin) > julianday('now') ORDER BY fecha_inicio DESC")
     fun getOfertasActivas(): Flow<List<ProductoOfertaEntity>>
 
-    @Query("SELECT * FROM productos_oferta WHERE id_categoria = :categoriaId AND estado = 'activo'")
+    @Query("SELECT * FROM productos_oferta WHERE id_categoria = :categoriaId AND estado = 'activo' AND julianday(fecha_fin) > julianday('now')")
     fun getOfertasPorCategoria(categoriaId: Long): Flow<List<ProductoOfertaEntity>>
 
     @Query("""
         SELECT * FROM productos_oferta 
         WHERE (nombre LIKE '%' || :query || '%' OR descripcion LIKE '%' || :query || '%')
-          AND estado = 'activo'
+          AND estado = 'activo' AND julianday(fecha_fin) > julianday('now')
     """)
     fun buscarOfertas(query: String): Flow<List<ProductoOfertaEntity>>
 

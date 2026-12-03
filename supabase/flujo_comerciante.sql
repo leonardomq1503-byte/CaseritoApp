@@ -1,6 +1,8 @@
 -- Panel del comerciante: consultar solicitudes, sucursales y ofertas propias,
 -- publicar ofertas solo en tiendas verificadas y pausar/reactivar las propias.
 
+begin;
+
 create or replace function public.listar_mis_tiendas()
 returns table (id bigint, nombre_comercial text, estado text, fecha_registro timestamptz)
 language sql stable security definer set search_path = ''
@@ -127,5 +129,23 @@ grant execute on function public.listar_mis_ofertas() to authenticated;
 grant execute on function public.crear_oferta_tienda(bigint, text, text, numeric, numeric, integer, timestamptz) to authenticated;
 grant execute on function public.cambiar_estado_oferta_tienda(bigint, text) to authenticated;
 
+create or replace function public.renombrar_mi_tienda(p_id bigint, p_nombre text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_nombre is null or length(trim(p_nombre)) not between 1 and 120 then
+    raise exception 'Nombre inválido';
+  end if;
+  update public.tiendas set nombre_comercial = trim(p_nombre)
+  where id = p_id and id_cuenta_responsable = auth.uid();
+  if not found then raise exception 'Tienda no disponible'; end if;
+end;
+$$;
+revoke all on function public.renombrar_mi_tienda(bigint,text) from public, anon;
+grant execute on function public.renombrar_mi_tienda(bigint,text) to authenticated;
+
 -- Actualiza el esquema que PostgREST usa para resolver las llamadas RPC.
 notify pgrst, 'reload schema';
+
+commit;
+
+select to_regprocedure('public.listar_mis_tiendas()') is not null as consulta_tiendas_instalada;

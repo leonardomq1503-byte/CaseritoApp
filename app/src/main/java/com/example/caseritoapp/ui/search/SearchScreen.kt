@@ -127,7 +127,7 @@ fun SearchScreen(
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "${uiState.totalResultados} coincidencias",
+                text = if (uiState.totalResultados == 1) "1 coincidencia" else "${uiState.totalResultados} coincidencias",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

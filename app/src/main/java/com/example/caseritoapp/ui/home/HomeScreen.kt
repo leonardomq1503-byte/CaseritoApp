@@ -53,7 +53,7 @@ import com.example.caseritoapp.ui.viewmodel.HomeViewModel
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
-    onNavigateToSearch: () -> Unit = {},
+    onNavigateToSearch: (String) -> Unit = {},
     onNavigateToMap: () -> Unit = {},
     onNavigateToAlerts: () -> Unit = {},
     onNavigateToLogin: () -> Unit = {},
@@ -71,7 +71,7 @@ fun HomeScreen(
     val isAuthenticated by viewModel.isAuthenticated.collectAsStateWithLifecycle()
     val reservaEnCurso by viewModel.reservaEnCurso.collectAsStateWithLifecycle()
     val reservaFeedback by viewModel.reservaFeedback.collectAsStateWithLifecycle()
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
 
     reservaFeedback?.let { mensaje ->
         AlertDialog(
@@ -175,8 +175,8 @@ fun HomeScreen(
             BuscadorCaserito(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                onSearch = onNavigateToSearch,
-                onFilterClick = onNavigateToSearch,
+                onSearch = { onNavigateToSearch(searchQuery) },
+                onFilterClick = { onNavigateToSearch(searchQuery) },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
@@ -213,7 +213,7 @@ fun HomeScreen(
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                TextButton(onClick = onNavigateToSearch) {
+                TextButton(onClick = { onNavigateToSearch("") }) {
                     Text(
                         text = "Ver todas",
                         style = MaterialTheme.typography.labelMedium,
