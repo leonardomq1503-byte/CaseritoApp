@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.caseritoapp.data.local.entity.TiendaEntity
 
 class FavoritoRepository(
     private val database: CaseritoDatabase,
@@ -22,6 +23,12 @@ class FavoritoRepository(
 
     fun getIdsFavoritos(idUsuario: Long, tipo: String): Flow<List<Long>> =
         favoritoDao.getIdsFavoritos(idUsuario, normalizeType(tipo))
+
+    fun getIdsFavoritosProductosPorCategoria(idUsuario: Long, categoria: String): Flow<List<Long>> =
+        favoritoDao.getIdsFavoritosProductosPorCategoria(idUsuario, categoria)
+
+    fun getTiendasFavoritasPorCategoria(idUsuario: Long, categoria: String): Flow<List<TiendaEntity>> =
+        favoritoDao.getTiendasFavoritasPorCategoria(idUsuario, categoria)
 
     fun contarFavoritos(idUsuario: Long): Flow<Int> = favoritoDao.contarFavoritos(idUsuario)
 

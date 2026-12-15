@@ -20,7 +20,7 @@
         android:theme="@style/Theme.CaseritoApp">
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyBQ0wuHXTi0xRpud8lbA61CyisvPc46bnw" />
+            android:value="${MAPS_API_KEY}" />
 
         <activity
             android:name=".MainActivity"
