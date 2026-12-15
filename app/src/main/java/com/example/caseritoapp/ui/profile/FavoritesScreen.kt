@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.caseritoapp.CaseritoApplication
+import com.example.caseritoapp.ui.components.CategoriaChip
 import com.example.caseritoapp.ui.components.OfertaCard
 import com.example.caseritoapp.ui.components.TiendaCard
 import com.example.caseritoapp.ui.viewmodel.CaseritoViewModelFactory
@@ -47,6 +49,7 @@ fun FavoritesScreen(
     )
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val categoriaSeleccionada by viewModel.categoriaSeleccionada.collectAsStateWithLifecycle()
     var showProducts by remember { mutableStateOf(true) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -56,23 +59,81 @@ fun FavoritesScreen(
             }
             Text("Mis Favoritos", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = showProducts, onClick = { showProducts = true }, label = { Text("Productos (${state.products.size})") })
-            FilterChip(selected = !showProducts, onClick = { showProducts = false }, label = { Text("Tiendas (${state.stores.size})") })
+
+        // Chips de filtro por categoría (reutilizando CategoriaChip)
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            item {
+                CategoriaChip(
+                    nombre = "Todas",
+                    seleccionado = categoriaSeleccionada == "Todas",
+                    onClick = { viewModel.onCategoriaChange("Todas") }
+                )
+            }
+            items(state.categorias, key = { it.id }) { cat ->
+                CategoriaChip(
+                    nombre = cat.nombre,
+                    seleccionado = categoriaSeleccionada.equals(cat.nombre, ignoreCase = true),
+                    onClick = { viewModel.onCategoriaChange(cat.nombre) }
+                )
+            }
         }
+
+        Spacer(Modifier.height(6.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = showProducts,
+                onClick = { showProducts = true },
+                label = { Text("Productos (${state.products.size})") }
+            )
+            FilterChip(
+                selected = !showProducts,
+                onClick = { showProducts = false },
+                label = { Text("Tiendas (${state.stores.size})") }
+            )
+        }
+
         Spacer(Modifier.height(8.dp))
+
         if (!state.authenticated) {
-            Text("Inicia sesión para ver los favoritos guardados en tu cuenta.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Inicia sesión para ver los favoritos guardados en tu cuenta.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             androidx.compose.material3.TextButton(onClick = onNavigateToLogin) { Text("Iniciar sesión") }
         } else if (showProducts && state.products.isEmpty()) {
-            Text("Todavía no guardaste ofertas favoritas.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 20.dp))
+            val mensajeVacio = if (categoriaSeleccionada == "Todas") {
+                "Todavía no guardaste ofertas favoritas."
+            } else {
+                "No tienes ofertas favoritas en la categoría \"$categoriaSeleccionada\"."
+            }
+            Text(
+                mensajeVacio,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 20.dp)
+            )
         } else if (!showProducts && state.stores.isEmpty()) {
-            Text("Todavía no guardaste tiendas favoritas.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 20.dp))
+            val mensajeVacio = if (categoriaSeleccionada == "Todas") {
+                "Todavía no guardaste tiendas favoritas."
+            } else {
+                "No tienes tiendas favoritas en la categoría \"$categoriaSeleccionada\"."
+            }
+            Text(
+                mensajeVacio,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 20.dp)
+            )
         } else if (showProducts) {
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(state.products, key = { it.oferta.id }) { item ->
                     val offer = item.oferta
-                    val discount = if (offer.precioOriginal > 0) ((offer.precioOriginal - offer.precioOferta) / offer.precioOriginal * 100).toInt() else 0
+                    val discount = if (offer.precioOriginal > 0) {
+                        ((offer.precioOriginal - offer.precioOferta) / offer.precioOriginal * 100).toInt()
+                    } else 0
                     OfertaCard(
                         nombre = offer.nombre,
                         tienda = item.nombreTienda ?: item.nombreSucursal ?: "Comercio local",
